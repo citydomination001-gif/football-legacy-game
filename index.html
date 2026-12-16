@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080b14">
+<meta name="theme-color" content="#0A0D21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Football Legacy</title>
 <link rel="manifest" href="manifest.json">
@@ -253,6 +253,102 @@ tr.rowlink{cursor:pointer}
 #rotovl b{display:block;font-size:19px;margin-bottom:8px}
 #rotovl p{color:var(--dim);font-size:13px;line-height:1.55;margin:0 0 18px}
 #rotovl .btn{width:100%;max-width:230px;margin:0 auto}
+
+/* ================= FMM MOBILE SKIN ================= */
+:root{
+--bg:#080A1B;--panel:#12162F;--panel2:#181D3C;--line:#242B52;--txt:#EEF1FC;--dim:#8C95B8;
+--acc:#5B3FE0;--acc2:#9B7BFF;--ok:#31D07A;--warn:#FFB020;--bad:#FF5468;
+--gk:#E0A13A;--dl:#C95AD0;--dc:#7A52D1;--mc:#D05A9A;--am:#8F5AD0;--fc:#D1504F;
+}
+html,body{background:#05060F}
+#app{max-width:920px;background:radial-gradient(1100px 520px at 50% -8%,#1A1740 0%,#0A0D21 42%,#070A18 100%)}
+.top{background:linear-gradient(180deg,#151A38,#10142E);border-bottom:1px solid #232A4E;padding:9px 11px;gap:9px}
+.top .ttl b{font-size:13.5px;letter-spacing:.15px;font-weight:750}
+.top .ttl i{font-size:10px;color:#7E88AC;text-transform:uppercase;letter-spacing:1px;margin-top:1px}
+.topdate{font-size:10px;color:#7E88AC;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.cont{background:linear-gradient(180deg,#6E4BFF,#5430DE);border-radius:7px;font-size:11px;letter-spacing:1.2px;
+padding:9px 15px;box-shadow:0 4px 14px rgba(90,60,230,.45);text-transform:uppercase}
+.cont:active{transform:scale(.97)}
+.rail{width:56px;flex:0 0 56px;background:#080A19;border-right:1px solid #1B2142;padding:10px 0;gap:2px}
+.rail button{width:40px;height:40px;border-radius:9px;color:#6E789E;transition:background .12s,color .12s}
+.rail button.on{background:linear-gradient(180deg,#2A2159,#211A47);color:#C9B8FF;box-shadow:inset 0 0 0 1px #3B2E7A}
+.rail .badge{background:#6E4BFF;box-shadow:0 0 0 2px #080A19}
+.card{background:linear-gradient(180deg,#171C3B,#12162F);border:1px solid #242B52;border-radius:10px;padding:12px;margin-bottom:9px}
+.card h3{font-size:10px;letter-spacing:1.2px;color:#7E88AC;margin:0 0 8px}
+.btn{border-radius:9px;padding:12px 14px;font-size:13px}
+.btn.primary{background:linear-gradient(180deg,#6E4BFF,#5430DE);border-color:#7C5CFF}
+.pill{background:#1B2046;border:1px solid #262C52;font-size:10px;color:#A9B2D4;letter-spacing:.3px}
+.item{border-radius:9px;background:linear-gradient(180deg,#181D3C,#12162F);border:1px solid #242B52}
+.item:active{border-color:#7C5CFF}
+/* chips */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:1px 0 3px;margin-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 12px;border-radius:6px;background:#191E40;border:1px solid #262C52;
+font-size:10px;font-weight:800;letter-spacing:.8px;color:#909ABE;text-transform:uppercase}
+.chip.on{background:linear-gradient(180deg,#6E4BFF,#5430DE);border-color:#7C5CFF;color:#fff;box-shadow:0 2px 10px rgba(91,63,224,.45)}
+.fmmhead{margin-bottom:9px}
+.fmmtitle{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 8px;
+font-size:11px;font-weight:800;letter-spacing:1.4px;color:#C8CFF0;text-transform:uppercase}
+.fmmtitle em{font-style:normal;font-size:10px;letter-spacing:.3px;color:#7E88AC;text-transform:none;font-weight:600}
+/* squad list */
+.sqlist{background:#12162F;border:1px solid #242B52;border-radius:10px;overflow:hidden}
+.sqhead,.sqrow{display:grid;grid-template-columns:24px 36px 1fr 40px 32px 62px;align-items:center;gap:6px;padding:0 10px}
+.sqhead{height:26px;background:#171C3B;border-bottom:1px solid #242B52;font-size:9px;letter-spacing:.9px;color:#7C86AB;font-weight:800}
+.sqrow{width:100%;height:47px;border-bottom:1px solid rgba(36,43,82,.8);text-align:left;color:var(--txt)}
+.sqrow:last-child{border-bottom:0}
+.sqrow:active{background:#1C2148}
+.sqrow.xi{background:linear-gradient(90deg,rgba(91,63,224,.22),rgba(91,63,224,.04));box-shadow:inset 3px 0 0 #7C5CFF}
+.sqrow.inj{opacity:.6}
+.sqrow .pos{width:32px;font-size:9px;padding:3px 0;border-radius:4px;letter-spacing:.3px}
+.sqnum{font-size:10px;color:#7C86AB;font-weight:700}
+.sqwho{min-width:0}
+.sqwho b{display:block;font-size:12.5px;font-weight:660;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.1px}
+.sqwho i{display:block;font-style:normal;font-size:9.5px;color:#7C86AB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.sqage{font-size:10.5px;color:#A9B2D4}
+.sqab{font-size:11.5px;font-weight:800;color:#E4E9FF;text-align:center;background:#1C2148;border-radius:4px;padding:2px 0}
+.sqval{font-size:9.5px;color:#A9B2D4;text-align:right;letter-spacing:.2px}
+/* club grid */
+.clubgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+@media(min-width:560px){.clubgrid{grid-template-columns:repeat(4,1fr)}}
+.clubtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+padding:12px 6px;border-radius:9px;background:linear-gradient(180deg,#191E40,#12162F);border:1px solid #262C52;min-height:98px}
+.clubtile b{font-size:10.5px;text-align:center;line-height:1.2;font-weight:700;color:#E7EBFA}
+.clubtile .rt{position:absolute;top:5px;right:6px;font-size:9px;color:#9B7BFF;font-weight:800}
+.clubtile:active{border-color:#7C5CFF;background:#1E2450}
+/* tables */
+.tbl th{background:#151A38;font-size:9px;letter-spacing:.6px;color:#7E88AC;padding:7px 5px;border-bottom:1px solid #242B52}
+.tbl td{font-size:11.5px;padding:8px 5px;border-bottom:1px solid rgba(36,43,82,.7)}
+.tbl tr.me td{background:rgba(91,63,224,.18)}
+.tbl tr.me td:first-child{box-shadow:inset 3px 0 0 #7C5CFF}
+/* generic screens */
+.field{padding:10px 0;border-bottom:1px solid rgba(36,43,82,.75)}
+.field label{font-size:12.5px;color:#C8CFF0}
+.h1{font-size:17px;letter-spacing:.2px}
+.body{padding:11px 11px 28px}
+/* tactic pitch */
+.pitch{background:linear-gradient(180deg,#12351F,#0C2716);border:1px solid #1E4A2E;border-radius:10px}
+.slot{border-radius:7px;background:rgba(8,13,26,.78);border:1px solid #2C3B55}
+/* player profile */
+.phead{background:linear-gradient(180deg,#171C3B,#12162F);border:1px solid #242B52;border-radius:10px}
+.pstats>div{background:#1B2046;border:1px solid #262C52;border-radius:7px}
+.attrs .acol .arow .an{color:#C2CAE8;font-size:11.5px}
+/* tabs (legacy) */
+.tab{background:#191E40;border:1px solid #262C52;border-radius:6px;font-size:10px;letter-spacing:.7px;padding:7px 11px;color:#909ABE;text-transform:uppercase}
+.tab.on{background:linear-gradient(180deg,#6E4BFF,#5430DE);border-color:#7C5CFF;color:#fff}
+/* match */
+.scoreboard{background:linear-gradient(180deg,#171C3B,#10142E);border:1px solid #242B52;border-radius:10px;padding:10px}
+.sbscore{color:#EEF1FC}
+@media(max-width:760px){
+ .rail{width:52px;flex:0 0 52px}
+ .rail button{width:38px;height:38px}
+ .rail span{display:none}
+ .sqhead,.sqrow{grid-template-columns:20px 34px 1fr 34px 30px 56px;padding:0 8px}
+}
+@media(max-width:380px){
+ .sqval{display:none}
+ .sqhead,.sqrow{grid-template-columns:18px 33px 1fr 30px 28px}
+}
+
 </style>
 </head>
 <body>
@@ -399,224 +495,224 @@ function T(k){const d=I18N[S.lang]||I18N.el;return (d&&d[k])||I18N.en[k]||I18N.e
 const WORLD=[
 {id:"eu",n:{el:"Ευρώπη",en:"Europe"},intl:["UEFA Champions League","UEFA Europa League","UEFA Conference League","European Championship","UEFA Nations League","UEFA Super Cup","UEFA Youth League","UEFA Women's Champions League","UEFA Women's Euro"],
 countries:[
-{c:"Αγγλία",cc:"eng",f:"🏴",pool:"en",comps:[
+{c:"Αγγλία",cc:"eng",f:"񟏴",pool:"en",comps:[
  {n:"Premier League",clubs:"Arsenal|Manchester City|Liverpool|Manchester United|Chelsea|Tottenham Hotspur|Newcastle United|Aston Villa|Brighton & Hove Albion|West Ham United|Everton|Fulham|Crystal Palace|Brentford|Wolverhampton Wanderers|Nottingham Forest|AFC Bournemouth|Leicester City|Ipswich Town|Southampton"},
  {n:"Championship",clubs:"Leeds United|Burnley|Sheffield United|Sunderland|West Bromwich Albion|Middlesbrough|Norwich City|Coventry City|Watford|Hull City|Bristol City|Swansea City|Millwall|Preston North End|Queens Park Rangers|Cardiff City|Stoke City|Portsmouth|Derby County|Plymouth Argyle|Luton Town|Oxford United|Blackburn Rovers|Sheffield Wednesday"}]},
-{c:"Γερμανία",cc:"ger",f:"🇩🇪",pool:"de",comps:[
+{c:"Γερμανία",cc:"ger",f:"񟇩񟇪",pool:"de",comps:[
  {n:"Bundesliga",clubs:"Bayern München|Borussia Dortmund|RB Leipzig|Bayer Leverkusen|Eintracht Frankfurt|Borussia Mönchengladbach|VfL Wolfsburg|SC Freiburg|1. FC Union Berlin|Werder Bremen|1. FSV Mainz 05|TSG Hoffenheim|FC Augsburg|VfB Stuttgart|1. FC Köln|VfL Bochum|1. FC Heidenheim|FC St. Pauli"},
  {n:"2. Bundesliga",clubs:"FC Schalke 04|Hertha BSC|Hamburger SV|Fortuna Düsseldorf|Hannover 96|1. FC Nürnberg|Karlsruher SC|SC Paderborn 07|SpVgg Greuther Fürth|Holstein Kiel|1. FC Kaiserslautern|1. FC Magdeburg|SV Darmstadt 98|SV Elversberg|Eintracht Braunschweig|VfL Osnabrück|Hansa Rostock|SV Wehen Wiesbaden"},
  {n:"3. Liga",clubs:"Dynamo Dresden|TSV 1860 München|Rot-Weiss Essen|1. FC Saarbrücken|Erzgebirge Aue|SV Waldhof Mannheim|MSV Duisburg|SC Verl|FC Ingolstadt 04|Arminia Bielefeld|SV Sandhausen|SC Freiburg II|Viktoria Köln|Borussia Dortmund II|SpVgg Unterhaching|SSV Ulm 1846|FC Hansa Rostock II|1. FC Köln II"}]},
-{c:"Ισπανία",cc:"esp",f:"🇪🇸",pool:"es",comps:[
+{c:"Ισπανία",cc:"esp",f:"񟇪񟇸",pool:"es",comps:[
  {n:"LaLiga",clubs:"Real Madrid|FC Barcelona|Atlético de Madrid|Athletic Club|Real Sociedad|Villarreal CF|Real Betis|Valencia CF|Sevilla FC|Girona FC|CA Osasuna|RC Celta|RCD Mallorca|Rayo Vallecano|Getafe CF|Deportivo Alavés|UD Las Palmas|RCD Espanyol|Real Valladolid|CD Leganés"},
  {n:"LaLiga 2",clubs:"Racing de Santander|UD Almería|Levante UD|Elche CF|Sporting de Gijón|Real Zaragoza|Real Oviedo|SD Eibar|SD Huesca|Albacete Balompié|Burgos CF|Cádiz CF|Granada CF|CD Mirandés|CD Tenerife|Málaga CF|Córdoba CF|Deportivo de La Coruña|CD Castellón|CD Eldense|FC Cartagena|Racing de Ferrol"}]},
-{c:"Ιταλία",cc:"ita",f:"🇮🇹",pool:"it",comps:[
+{c:"Ιταλία",cc:"ita",f:"񟇮񟇹",pool:"it",comps:[
  {n:"Serie A",clubs:"Inter|AC Milan|Juventus|SSC Napoli|AS Roma|SS Lazio|Atalanta|Fiorentina|Bologna|Torino|Udinese|Genoa|Lecce|Cagliari|Hellas Verona|Empoli|Parma|Como|Venezia|Monza"},
  {n:"Serie B",clubs:"Sassuolo|Pisa|Spezia|Cremonese|Palermo|Sampdoria|Bari|Brescia|Cesena|Catanzaro|Frosinone|Juve Stabia|Modena|Reggiana|Salernitana|Südtirol|Cittadella|Mantova|Cosenza|Reggina"}]},
-{c:"Γαλλία",cc:"fra",f:"🇫🇷",pool:"fr",comps:[
+{c:"Γαλλία",cc:"fra",f:"񟇫񟇷",pool:"fr",comps:[
  {n:"Ligue 1",clubs:"Paris Saint-Germain|Olympique de Marseille|AS Monaco|Lille OSC|Olympique Lyonnais|OGC Nice|RC Lens|Stade Rennais|RC Strasbourg|Stade Brestois|Toulouse FC|Montpellier HSC|FC Nantes|Stade de Reims|AJ Auxerre|Le Havre AC|Angers SCO|AS Saint-Étienne"},
  {n:"Ligue 2",clubs:"Girondins de Bordeaux|FC Metz|FC Lorient|EA Guingamp|SC Bastia|SM Caen|AC Ajaccio|Amiens SC|FC Annecy|Clermont Foot|USL Dunkerque|Grenoble Foot|Stade Lavallois|FC Martigues|Paris FC|Pau FC|Red Star FC|Rodez AF"}]},
-{c:"Ολλανδία",cc:"ned",f:"🇳🇱",pool:"nl",comps:[
+{c:"Ολλανδία",cc:"ned",f:"񟇳񟇱",pool:"nl",comps:[
  {n:"Eredivisie",clubs:"Ajax|PSV Eindhoven|Feyenoord|AZ Alkmaar|FC Twente|FC Utrecht|Sparta Rotterdam|Go Ahead Eagles|NEC Nijmegen|SC Heerenveen|Fortuna Sittard|FC Groningen|PEC Zwolle|Heracles Almelo|Almere City|Willem II|RKC Waalwijk|NAC Breda"}]},
-{c:"Πορτογαλία",cc:"por",f:"🇵🇹",pool:"pt",comps:[
+{c:"Πορτογαλία",cc:"por",f:"񟇵񟇹",pool:"pt",comps:[
  {n:"Primeira Liga",clubs:"SL Benfica|FC Porto|Sporting CP|SC Braga|Vitória de Guimarães|FC Famalicão|Boavista|Moreirense|FC Arouca|Gil Vicente|Estoril Praia|Rio Ave|Santa Clara|Casa Pia|CD Nacional|Estrela da Amadora|SC Farense|AVS"}]},
-{c:"Βέλγιο",cc:"bel",f:"🇧🇪",pool:"be",comps:[
+{c:"Βέλγιο",cc:"bel",f:"񟇧񟇪",pool:"be",comps:[
  {n:"Pro League",clubs:"Club Brugge|RSC Anderlecht|KRC Genk|KAA Gent|Royal Antwerp|Union Saint-Gilloise|Standard Liège|Cercle Brugge|KV Mechelen|Sporting Charleroi|OH Leuven|KVC Westerlo|Sint-Truiden|KV Kortrijk|Beerschot|Dender EH"}]},
-{c:"Σκωτία",cc:"sco",f:"🏴",pool:"en",comps:[
+{c:"Σκωτία",cc:"sco",f:"񟏴",pool:"en",comps:[
  {n:"Premiership",clubs:"Celtic|Rangers|Heart of Midlothian|Hibernian|Aberdeen|Dundee United|Motherwell|St Mirren|Kilmarnock|Ross County|Dundee|St Johnstone"}]},
-{c:"Ελλάδα",cc:"gre",f:"🇬🇷",pool:"gr",comps:[
+{c:"Ελλάδα",cc:"gre",f:"񟇬񟇷",pool:"gr",comps:[
  {n:"Super League 1",clubs:"Ολυμπιακός|ΠΑΟΚ|ΑΕΚ|Παναθηναϊκός|Άρης|Πανσερραϊκός|ΟΦΗ|Ατρόμητος|Αστέρας Τρίπολης|Παναιτωλικός|Βόλος|Λεβαδειακός|Καλλιθέα|Λαμία"},
  {n:"Super League 2",clubs:"ΑΕΛ|Ηρακλής|Καλαμάτα|Χανιά|Παναχαϊκή|Διαγόρας|Αιγάλεω|Ιωνικός|Κηφισιά|Μακεδονικός|Νίκη Βόλου|ΠΑΣ Γιάννινα"}]},
-{c:"Τουρκία",cc:"tur",f:"🇹🇷",pool:"tr",comps:[
+{c:"Τουρκία",cc:"tur",f:"񟇹񟇷",pool:"tr",comps:[
  {n:"Süper Lig",clubs:"Galatasaray|Fenerbahçe|Beşiktaş|Trabzonspor|Başakşehir|Samsunspor|Antalyaspor|Sivasspor|Konyaspor|Alanyaspor|Kasımpaşa|Kayserispor|Çaykur Rizespor|Gaziantep FK|Göztepe|Bodrum FK|Eyüpspor|Hatayspor"}]},
-{c:"Αυστρία",cc:"aut",f:"🇦🇹",pool:"at",comps:[
+{c:"Αυστρία",cc:"aut",f:"񟇦񟇹",pool:"at",comps:[
  {n:"Bundesliga",clubs:"Red Bull Salzburg|Sturm Graz|LASK|Rapid Wien|Austria Wien|Wolfsberger AC|TSV Hartberg|Austria Klagenfurt|SCR Altach|Blau-Weiß Linz|WSG Tirol|Grazer AK"}]},
-{c:"Ελβετία",cc:"sui",f:"🇨🇭",pool:"ch",comps:[
+{c:"Ελβετία",cc:"sui",f:"񟇨񟇭",pool:"ch",comps:[
  {n:"Super League",clubs:"BSC Young Boys|FC Basel|Servette FC|FC Lugano|FC Zürich|FC St. Gallen|FC Luzern|FC Sion|Grasshopper|FC Winterthur|FC Lausanne-Sport|Yverdon-Sport"}]},
-{c:"Δανία",cc:"den",f:"🇩🇰",pool:"dk",comps:[
+{c:"Δανία",cc:"den",f:"񟇩񟇰",pool:"dk",comps:[
  {n:"Superliga",clubs:"FC København|FC Midtjylland|Brøndby IF|Silkeborg IF|FC Nordsjælland|AGF|Randers FC|Viborg FF|AaB|Lyngby BK|Vejle BK|Sønderjyske"}]},
-{c:"Νορβηγία",cc:"nor",f:"🇳🇴",pool:"no",comps:[
+{c:"Νορβηγία",cc:"nor",f:"񟇳񟇴",pool:"no",comps:[
  {n:"Eliteserien",clubs:"Bodø/Glimt|Molde FK|SK Brann|Rosenborg|Viking FK|Tromsø IL|Sarpsborg 08|Strømsgodset|FK Haugesund|Odds BK|HamKam|Kristiansund BK|Fredrikstad|Sandefjord|Lillestrøm|Strømsgodset IF"}]},
-{c:"Σουηδία",cc:"swe",f:"🇸🇪",pool:"se",comps:[
+{c:"Σουηδία",cc:"swe",f:"񟇸񟇪",pool:"se",comps:[
  {n:"Allsvenskan",clubs:"Malmö FF|AIK|Djurgårdens IF|Hammarby IF|IF Elfsborg|BK Häcken|IFK Norrköping|IFK Göteborg|Mjällby AIF|IK Sirius|Degerfors IF|Halmstads BK|Örebro SK|GIF Sundsvall|Varbergs BoIS|Västerås SK"}]},
-{c:"Πολωνία",cc:"pol",f:"🇵🇱",pool:"pl",comps:[
+{c:"Πολωνία",cc:"pol",f:"񟇵񟇱",pool:"pl",comps:[
  {n:"Ekstraklasa",clubs:"Legia Warszawa|Lech Poznań|Raków Częstochowa|Pogoń Szczecin|Górnik Zabrze|Jagiellonia Białystok|Cracovia|Wisła Płock|Zagłębie Lubin|Piast Gliwice|Radomiak Radom|Widzew Łódź|Korona Kielce|Stal Mielec|Śląsk Wrocław|Motor Lublin|Lechia Gdańsk|GKS Katowice"}]},
-{c:"Τσεχία",cc:"cze",f:"🇨🇿",pool:"cz",comps:[
+{c:"Τσεχία",cc:"cze",f:"񟇨񟇿",pool:"cz",comps:[
  {n:"Chance Liga",clubs:"Slavia Praha|Sparta Praha|Viktoria Plzeň|Baník Ostrava|Slovácko|Mladá Boleslav|Slovan Liberec|Sigma Olomouc|Hradec Králové|Teplice|Bohemians 1905|Karviná|Jablonec|České Budějovice|Pardubice|Dukla Praha"}]},
-{c:"Κροατία",cc:"cro",f:"🇭🇷",pool:"hr",comps:[
+{c:"Κροατία",cc:"cro",f:"񟇭񟇷",pool:"hr",comps:[
  {n:"HNL",clubs:"Dinamo Zagreb|Hajduk Split|HNK Rijeka|NK Osijek|Lokomotiva Zagreb|Varaždin|Slaven Belupo|Istra 1961|HNK Gorica|Vukovar 1991"}]},
-{c:"Σερβία",cc:"srb",f:"🇷🇸",pool:"sr",comps:[
+{c:"Σερβία",cc:"srb",f:"񟇷񟇸",pool:"sr",comps:[
  {n:"SuperLiga",clubs:"Crvena Zvezda|Partizan|Vojvodina|Čukarički|Radnički Niš|TSC Bačka Topola|Mladost Lučani|Napredak|Spartak Subotica|Železničar|IMT|Radnički 1923|Novi Pazar|Jedinstvo|Tekstilac|Dubocica"}]},
-{c:"Ουκρανία",cc:"ukr",f:"🇺🇦",pool:"ua",comps:[
+{c:"Ουκρανία",cc:"ukr",f:"񟇺񟇦",pool:"ua",comps:[
  {n:"Premier League",clubs:"Shakhtar Donetsk|Dynamo Kyiv|Zorya Luhansk|Dnipro-1|Polissya|Vorskla|Oleksandriya|Kryvbas|Kolos Kovalivka|LNZ Cherkasy|Veres Rivne|Chornomorets|Inhulets|Obolon|Livyi Bereh|Karpaty Lviv"}]},
-{c:"Ρωσία",cc:"rus",f:"🇷🇺",pool:"ru",comps:[
+{c:"Ρωσία",cc:"rus",f:"񟇷񟇺",pool:"ru",comps:[
  {n:"Premier League",clubs:"Zenit|Krasnodar|Spartak Moscow|CSKA Moscow|Lokomotiv Moscow|Dynamo Moscow|Rostov|Rubin Kazan|Krylia Sovetov|Akhmat|Nizhny Novgorod|Baltika|Fakel|Orenburg|Sochi|Ural"}]},
-{c:"Αλβανία",cc:"alb",f:"🇦🇱",pool:"sq"},
-{c:"Βοσνία",cc:"bih",f:"🇧🇦",pool:"hr"},
-{c:"Βουλγαρία",cc:"bul",f:"🇧🇬",pool:"sr"},
-{c:"Ουγγαρία",cc:"hun",f:"🇭🇺",pool:"cz"},
-{c:"Ρουμανία",cc:"rou",f:"🇷🇴",pool:"it"},
-{c:"Σλοβακία",cc:"svk",f:"🇸🇰",pool:"cz"},
-{c:"Σλοβενία",cc:"svn",f:"🇸🇮",pool:"hr"},
-{c:"Ιρλανδία",cc:"irl",f:"🇮🇪",pool:"en"},
-{c:"Βόρεια Ιρλανδία",cc:"nir",f:"🏴",pool:"en"},
-{c:"Ουαλία",cc:"wal",f:"🏴",pool:"en"},
-{c:"Ισλανδία",cc:"isl",f:"🇮🇸",pool:"is"},
-{c:"Φινλανδία",cc:"fin",f:"🇫🇮",pool:"se"},
-{c:"Εσθονία",cc:"est",f:"🇪🇪",pool:"se"},
-{c:"Λετονία",cc:"lva",f:"🇱🇻",pool:"se"},
-{c:"Λιθουανία",cc:"ltu",f:"🇱🇹",pool:"se"},
-{c:"Λευκορωσία",cc:"blr",f:"🇧🇾",pool:"ru"},
-{c:"Μολδαβία",cc:"mda",f:"🇲🇩",pool:"rou"},
-{c:"Γεωργία",cc:"geo",f:"🇬🇪",pool:"ru"},
-{c:"Αρμενία",cc:"arm",f:"🇦🇲",pool:"ru"},
-{c:"Αζερμπαϊτζάν",cc:"aze",f:"🇦🇿",pool:"tr"},
-{c:"Καζακστάν",cc:"kaz",f:"🇰🇿",pool:"uz"},
-{c:"Ουζμπεκιστάν",cc:"uzb",f:"🇺🇿",pool:"uz"},
-{c:"Κύπρος",cc:"cyp",f:"🇨🇾",pool:"gr"},
-{c:"Μάλτα",cc:"mlt",f:"🇲🇹",pool:"it"},
-{c:"Λουξεμβούργο",cc:"lux",f:"🇱🇺",pool:"fr"},
-{c:"Ανδόρα",cc:"and",f:"🇦🇩",pool:"es"},
-{c:"Μαυροβούνιο",cc:"mne",f:"🇲🇪",pool:"sr"},
-{c:"Βόρεια Μακεδονία",cc:"mkd",f:"🇲🇰",pool:"sr"},
-{c:"Κόσοβο",cc:"kos",f:"🇽🇰",pool:"sq"},
-{c:"Ισραήλ",cc:"isr",f:"🇮🇱",pool:"en"}
+{c:"Αλβανία",cc:"alb",f:"񟇦񟇱",pool:"sq"},
+{c:"Βοσνία",cc:"bih",f:"񟇧񟇦",pool:"hr"},
+{c:"Βουλγαρία",cc:"bul",f:"񟇧񟇬",pool:"sr"},
+{c:"Ουγγαρία",cc:"hun",f:"񟇭񟇺",pool:"cz"},
+{c:"Ρουμανία",cc:"rou",f:"񟇷񟇴",pool:"it"},
+{c:"Σλοβακία",cc:"svk",f:"񟇸񟇰",pool:"cz"},
+{c:"Σλοβενία",cc:"svn",f:"񟇸񟇮",pool:"hr"},
+{c:"Ιρλανδία",cc:"irl",f:"񟇮񟇪",pool:"en"},
+{c:"Βόρεια Ιρλανδία",cc:"nir",f:"񟏴",pool:"en"},
+{c:"Ουαλία",cc:"wal",f:"񟏴",pool:"en"},
+{c:"Ισλανδία",cc:"isl",f:"񟇮񟇸",pool:"is"},
+{c:"Φινλανδία",cc:"fin",f:"񟇫񟇮",pool:"se"},
+{c:"Εσθονία",cc:"est",f:"񟇪񟇪",pool:"se"},
+{c:"Λετονία",cc:"lva",f:"񟇱񟇻",pool:"se"},
+{c:"Λιθουανία",cc:"ltu",f:"񟇱񟇹",pool:"se"},
+{c:"Λευκορωσία",cc:"blr",f:"񟇧񟇾",pool:"ru"},
+{c:"Μολδαβία",cc:"mda",f:"񟇲񟇩",pool:"rou"},
+{c:"Γεωργία",cc:"geo",f:"񟇬񟇪",pool:"ru"},
+{c:"Αρμενία",cc:"arm",f:"񟇦񟇲",pool:"ru"},
+{c:"Αζερμπαϊτζάν",cc:"aze",f:"񟇦񟇿",pool:"tr"},
+{c:"Καζακστάν",cc:"kaz",f:"񟇰񟇿",pool:"uz"},
+{c:"Ουζμπεκιστάν",cc:"uzb",f:"񟇺񟇿",pool:"uz"},
+{c:"Κύπρος",cc:"cyp",f:"񟇨񟇾",pool:"gr"},
+{c:"Μάλτα",cc:"mlt",f:"񟇲񟇹",pool:"it"},
+{c:"Λουξεμβούργο",cc:"lux",f:"񟇱񟇺",pool:"fr"},
+{c:"Ανδόρα",cc:"and",f:"񟇦񟇩",pool:"es"},
+{c:"Μαυροβούνιο",cc:"mne",f:"񟇲񟇪",pool:"sr"},
+{c:"Βόρεια Μακεδονία",cc:"mkd",f:"񟇲񟇰",pool:"sr"},
+{c:"Κόσοβο",cc:"kos",f:"񟇽񟇰",pool:"sq"},
+{c:"Ισραήλ",cc:"isr",f:"񟇮񟇱",pool:"en"}
 ]},
 
 {id:"sa",n:{el:"Νότια Αμερική",en:"South America"},intl:["Copa América","Copa Libertadores","Copa Sudamericana","Recopa Sudamericana","Copa América Women","Copa Libertadores Women","South American Championship U20","South American Championship U17","Serie Río de la Plata","Copa Antel","Finalissima"],
 countries:[
-{c:"Βραζιλία",cc:"bra",f:"🇧🇷",pool:"br",comps:[
+{c:"Βραζιλία",cc:"bra",f:"񟇧񟇷",pool:"br",comps:[
  {n:"Série A",clubs:"Flamengo|Palmeiras|Corinthians|São Paulo|Fluminense|Botafogo|Grêmio|Internacional|Cruzeiro|Atlético Mineiro|Bahia|Fortaleza|Vasco da Gama|Santos|Red Bull Bragantino|Athletico Paranaense|Vitória|Juventude|Criciúma|Cuiabá"},
  {n:"Série B",clubs:"Santos FC|Sport Recife|Ceará|Novorizontino|Mirassol|Goiás|América Mineiro|Avaí|Chapecoense|Coritiba|CRB|Operário|Paysandu|Amazonas|Botafogo-SP|Ponte Preta|Brrusque|Guarani|Ituano|Vila Nova"}]},
-{c:"Αργεντινή",cc:"arg",f:"🇦🇷",pool:"ar",comps:[
+{c:"Αργεντινή",cc:"arg",f:"񟇦񟇷",pool:"ar",comps:[
  {n:"Liga Profesional",clubs:"River Plate|Boca Juniors|Racing Club|Independiente|San Lorenzo|Vélez Sarsfield|Estudiantes|Talleres|Newell's Old Boys|Rosario Central|Lanús|Huracán|Argentinos Juniors|Defensa y Justicia|Godoy Cruz|Banfield|Instituto|Belgrano|Platense|Tigre"}]},
-{c:"Ουρουγουάη",cc:"uru",f:"🇺🇾",pool:"ar"},
-{c:"Κολομβία",cc:"col",f:"🇨🇴",pool:"es"},
-{c:"Χιλή",cc:"chi",f:"🇨🇱",pool:"es"},
-{c:"Περού",cc:"per",f:"🇵🇪",pool:"es"},
-{c:"Ισημερινός",cc:"ecu",f:"🇪🇨",pool:"es"},
-{c:"Παραγουάη",cc:"par",f:"🇵🇾",pool:"es"},
-{c:"Βολιβία",cc:"bol",f:"🇧🇴",pool:"es"},
-{c:"Βενεζουέλα",cc:"ven",f:"🇻🇪",pool:"es"}]},
+{c:"Ουρουγουάη",cc:"uru",f:"񟇺񟇾",pool:"ar"},
+{c:"Κολομβία",cc:"col",f:"񟇨񟇴",pool:"es"},
+{c:"Χιλή",cc:"chi",f:"񟇨񟇱",pool:"es"},
+{c:"Περού",cc:"per",f:"񟇵񟇪",pool:"es"},
+{c:"Ισημερινός",cc:"ecu",f:"񟇪񟇨",pool:"es"},
+{c:"Παραγουάη",cc:"par",f:"񟇵񟇾",pool:"es"},
+{c:"Βολιβία",cc:"bol",f:"񟇧񟇴",pool:"es"},
+{c:"Βενεζουέλα",cc:"ven",f:"񟇻񟇪",pool:"es"}]},
 {id:"na",n:{el:"Βόρεια & Κεντρική Αμερική",en:"North & Central America"},intl:["CONCACAF Gold Cup","CONCACAF Champions Cup","CONCACAF Nations League","CONCACAF W Gold Cup","CONCACAF U20 Championship","CONCACAF U17 Championship","Leagues Cup","Campeones Cup","Pan American Games"],
 countries:[
-{c:"ΗΠΑ",cc:"usa",f:"🇺🇸",pool:"en",comps:[
+{c:"ΗΠΑ",cc:"usa",f:"񟇺񟇸",pool:"en",comps:[
  {n:"MLS",clubs:"Inter Miami|Los Angeles FC|LA Galaxy|Seattle Sounders|Atlanta United|New York Red Bulls|New York City FC|Philadelphia Union|Columbus Crew|FC Cincinnati|Nashville SC|Orlando City|Toronto FC|Chicago Fire|Austin FC|Portland Timbers|Sporting Kansas City|FC Dallas"}]},
-{c:"Μεξικό",cc:"mex",f:"🇲🇽",pool:"es",comps:[
+{c:"Μεξικό",cc:"mex",f:"񟇲񟇽",pool:"es",comps:[
  {n:"Liga MX",clubs:"Club América|Monterrey|Tigres UANL|Guadalajara|Cruz Azul|Pumas UNAM|Deportivo Toluca|León|Pachuca|Santos Laguna|Atlas|Necaxa|Puebla|Mazatlán FC|Querétaro|Tijuana|Juárez|Atlético San Luis"}]},
-{c:"Καναδάς",cc:"can",f:"🇨🇦",pool:"en"},
-{c:"Κόστα Ρίκα",cc:"crc",f:"🇨🇷",pool:"es"},
-{c:"Ονδούρα",cc:"hon",f:"🇭🇳",pool:"es"},
-{c:"Γουατεμάλα",cc:"gua",f:"🇬🇹",pool:"es"},
-{c:"Παναμάς",cc:"pan",f:"🇵🇦",pool:"es"},
-{c:"Ελ Σαλβαδόρ",cc:"slv",f:"🇸🇻",pool:"es"},
-{c:"Τζαμάικα",cc:"jam",f:"🇯🇲",pool:"en"},
-{c:"Τρινιντάντ",cc:"tri",f:"🇹🇹",pool:"en"},
-{c:"Αϊτή",cc:"hai",f:"🇭🇹",pool:"fr"},
-{c:"Κούβα",cc:"cub",f:"🇨🇺",pool:"es"},
-{c:"Νικαράγουα",cc:"nca",f:"🇳🇮",pool:"es"},
-{c:"Μπελίζ",cc:"blz",f:"🇧🇿",pool:"en"}]},
+{c:"Καναδάς",cc:"can",f:"񟇨񟇦",pool:"en"},
+{c:"Κόστα Ρίκα",cc:"crc",f:"񟇨񟇷",pool:"es"},
+{c:"Ονδούρα",cc:"hon",f:"񟇭񟇳",pool:"es"},
+{c:"Γουατεμάλα",cc:"gua",f:"񟇬񟇹",pool:"es"},
+{c:"Παναμάς",cc:"pan",f:"񟇵񟇦",pool:"es"},
+{c:"Ελ Σαλβαδόρ",cc:"slv",f:"񟇸񟇻",pool:"es"},
+{c:"Τζαμάικα",cc:"jam",f:"񟇯񟇲",pool:"en"},
+{c:"Τρινιντάντ",cc:"tri",f:"񟇹񟇹",pool:"en"},
+{c:"Αϊτή",cc:"hai",f:"񟇭񟇹",pool:"fr"},
+{c:"Κούβα",cc:"cub",f:"񟇨񟇺",pool:"es"},
+{c:"Νικαράγουα",cc:"nca",f:"񟇳񟇮",pool:"es"},
+{c:"Μπελίζ",cc:"blz",f:"񟇧񟇿",pool:"en"}]},
 {id:"as",n:{el:"Ασία",en:"Asia"},intl:["AFC Asian Cup","AFC Champions League Elite","AFC Champions League Two","AFC Challenge League","AFC Women's Asian Cup","AFC U23 Asian Cup","AFC U20 Asian Cup","AFC U17 Asian Cup","AFC Futsal Asian Cup","Arab Cup U20","Arab Club Champions Cup","Gulf Cup","SAFF Championship","ASEAN Championship","Kirin Cup","Kings Cup","Islamic Solidarity Games"],
 countries:[
-{c:"Ιαπωνία",cc:"jpn",f:"🇯🇵",pool:"jp",comps:[
+{c:"Ιαπωνία",cc:"jpn",f:"񟇯񟇵",pool:"jp",comps:[
  {n:"J1 League",clubs:"Kashima Antlers|Yokohama F. Marinos|Kawasaki Frontale|Urawa Red Diamonds|Vissel Kobe|Sanfrecce Hiroshima|Cerezo Osaka|FC Tokyo|Gamba Osaka|Nagoya Grampus|Avispa Fukuoka|Consadole Sapporo|Kyoto Sanga|Shonan Bellmare|Albirex Niigata|Tokyo Verdy|FC Machida Zelvia|Júbilo Iwata|Sagan Tosu|Kashiwa Reysol"}]},
-{c:"Σαουδική Αραβία",cc:"ksa",f:"🇸🇦",pool:"sa",comps:[
+{c:"Σαουδική Αραβία",cc:"ksa",f:"񟇸񟇦",pool:"sa",comps:[
  {n:"Saudi Pro League",clubs:"Al Hilal|Al Nassr|Al Ittihad|Al Ahli|Al Shabab|Al Ettifaq|Al Taawoun|Al Fateh|Damac|Al Khaleej|Al Fayha|Al Riyadh|Al Okhdood|Al Wehda|Al Raed|Al Qadsiah|Al Kholood|Al Orobah"}]},
-{c:"Νότια Κορέα",cc:"kor",f:"🇰🇷",pool:"jp",comps:[
+{c:"Νότια Κορέα",cc:"kor",f:"񟇰񟇷",pool:"jp",comps:[
  {n:"K League 1",clubs:"Ulsan HD|Jeonbuk Hyundai|Pohang Steelers|FC Seoul|Suwon FC|Incheon United|Daegu FC|Gangwon FC|Jeju United|Daejeon Hana|Gwangju FC|Gimcheon Sangmu"}]},
-{c:"Κίνα",cc:"chn",f:"🇨🇳",pool:"jp"},
-{c:"Ιράν",cc:"irn",f:"🇮🇷",pool:"sa"},
-{c:"Ιράκ",cc:"irq",f:"🇮🇶",pool:"sa"},
-{c:"ΗΑΕ",cc:"uae",f:"🇦🇪",pool:"sa"},
-{c:"Κατάρ",cc:"qat",f:"🇶🇦",pool:"sa"},
-{c:"Κουβέιτ",cc:"kuw",f:"🇰🇼",pool:"sa"},
-{c:"Ομάν",cc:"omn",f:"🇴🇲",pool:"sa"},
-{c:"Μπαχρέιν",cc:"bhr",f:"🇧🇭",pool:"sa"},
-{c:"Ιορδανία",cc:"jor",f:"🇯🇴",pool:"sa"},
-{c:"Λίβανος",cc:"lib",f:"🇱🇧",pool:"sa"},
-{c:"Συρία",cc:"syr",f:"🇸🇾",pool:"sa"},
-{c:"Ινδία",cc:"ind",f:"🇮🇳",pool:"en"},
-{c:"Πακιστάν",cc:"pak",f:"🇵🇰",pool:"en"},
-{c:"Μπαγκλαντές",cc:"bgd",f:"🇧🇩",pool:"en"},
-{c:"Ταϊλάνδη",cc:"tha",f:"🇹🇭",pool:"jp"},
-{c:"Βιετνάμ",cc:"vie",f:"🇻🇳",pool:"jp"},
-{c:"Μαλαισία",cc:"mas",f:"🇲🇾",pool:"jp"},
-{c:"Ινδονησία",cc:"idn",f:"🇮🇩",pool:"jp"},
-{c:"Φιλιππίνες",cc:"phi",f:"🇵🇭",pool:"es"},
-{c:"Σιγκαπούρη",cc:"sgp",f:"🇸🇬",pool:"jp"},
-{c:"Χονγκ Κονγκ",cc:"hkg",f:"🇭🇰",pool:"jp"},
-{c:"Ταϊβάν",cc:"tpe",f:"🇹🇼",pool:"jp"},
-{c:"Ουζμπεκιστάν (AFC)",cc:"uz2",f:"🇺🇿",pool:"uz"},
-{c:"Καζακστάν (AFC)",cc:"kaz2",f:"🇰🇿",pool:"uz"},
-{c:"Κιργιστάν",cc:"kgz",f:"🇰🇬",pool:"uz"},
-{c:"Τατζικιστάν",cc:"tjk",f:"🇹🇯",pool:"uz"},
-{c:"Τουρκμενιστάν",cc:"tkm",f:"🇹🇲",pool:"uz"},
-{c:"Αφγανιστάν",cc:"afg",f:"🇦🇫",pool:"sa"},
-{c:"Νεπάλ",cc:"npl",f:"🇳🇵",pool:"en"},
-{c:"Σρι Λάνκα",cc:"lka",f:"🇱🇰",pool:"en"},
-{c:"Μιανμάρ",cc:"mmr",f:"🇲🇲",pool:"jp"},
-{c:"Καμπότζη",cc:"khm",f:"🇰🇭",pool:"jp"},
-{c:"Λάος",cc:"lao",f:"🇱🇦",pool:"jp"},
-{c:"Μογγολία",cc:"mng",f:"🇲🇳",pool:"jp"},
-{c:"Υεμένη",cc:"yem",f:"🇾🇪",pool:"sa"}]},
+{c:"Κίνα",cc:"chn",f:"񟇨񟇳",pool:"jp"},
+{c:"Ιράν",cc:"irn",f:"񟇮񟇷",pool:"sa"},
+{c:"Ιράκ",cc:"irq",f:"񟇮񟇶",pool:"sa"},
+{c:"ΗΑΕ",cc:"uae",f:"񟇦񟇪",pool:"sa"},
+{c:"Κατάρ",cc:"qat",f:"񟇶񟇦",pool:"sa"},
+{c:"Κουβέιτ",cc:"kuw",f:"񟇰񟇼",pool:"sa"},
+{c:"Ομάν",cc:"omn",f:"񟇴񟇲",pool:"sa"},
+{c:"Μπαχρέιν",cc:"bhr",f:"񟇧񟇭",pool:"sa"},
+{c:"Ιορδανία",cc:"jor",f:"񟇯񟇴",pool:"sa"},
+{c:"Λίβανος",cc:"lib",f:"񟇱񟇧",pool:"sa"},
+{c:"Συρία",cc:"syr",f:"񟇸񟇾",pool:"sa"},
+{c:"Ινδία",cc:"ind",f:"񟇮񟇳",pool:"en"},
+{c:"Πακιστάν",cc:"pak",f:"񟇵񟇰",pool:"en"},
+{c:"Μπαγκλαντές",cc:"bgd",f:"񟇧񟇩",pool:"en"},
+{c:"Ταϊλάνδη",cc:"tha",f:"񟇹񟇭",pool:"jp"},
+{c:"Βιετνάμ",cc:"vie",f:"񟇻񟇳",pool:"jp"},
+{c:"Μαλαισία",cc:"mas",f:"񟇲񟇾",pool:"jp"},
+{c:"Ινδονησία",cc:"idn",f:"񟇮񟇩",pool:"jp"},
+{c:"Φιλιππίνες",cc:"phi",f:"񟇵񟇭",pool:"es"},
+{c:"Σιγκαπούρη",cc:"sgp",f:"񟇸񟇬",pool:"jp"},
+{c:"Χονγκ Κονγκ",cc:"hkg",f:"񟇭񟇰",pool:"jp"},
+{c:"Ταϊβάν",cc:"tpe",f:"񟇹񟇼",pool:"jp"},
+{c:"Ουζμπεκιστάν (AFC)",cc:"uz2",f:"񟇺񟇿",pool:"uz"},
+{c:"Καζακστάν (AFC)",cc:"kaz2",f:"񟇰񟇿",pool:"uz"},
+{c:"Κιργιστάν",cc:"kgz",f:"񟇰񟇬",pool:"uz"},
+{c:"Τατζικιστάν",cc:"tjk",f:"񟇹񟇯",pool:"uz"},
+{c:"Τουρκμενιστάν",cc:"tkm",f:"񟇹񟇲",pool:"uz"},
+{c:"Αφγανιστάν",cc:"afg",f:"񟇦񟇫",pool:"sa"},
+{c:"Νεπάλ",cc:"npl",f:"񟇳񟇵",pool:"en"},
+{c:"Σρι Λάνκα",cc:"lka",f:"񟇱񟇰",pool:"en"},
+{c:"Μιανμάρ",cc:"mmr",f:"񟇲񟇲",pool:"jp"},
+{c:"Καμπότζη",cc:"khm",f:"񟇰񟇭",pool:"jp"},
+{c:"Λάος",cc:"lao",f:"񟇱񟇦",pool:"jp"},
+{c:"Μογγολία",cc:"mng",f:"񟇲񟇳",pool:"jp"},
+{c:"Υεμένη",cc:"yem",f:"񟇾񟇪",pool:"sa"}]},
 {id:"af",n:{el:"Αφρική",en:"Africa"},intl:["Africa Cup of Nations","CAF Champions League","CAF Confederation Cup","CAF Super Cup","African Nations Championship","CAF Women's Champions League","WAFCON","CAF U23 Cup of Nations","CAF U20 Cup of Nations","CAF U17 Cup of Nations","COSAFA Cup","CECAFA Cup"],
 countries:[
-{c:"Αίγυπτος",cc:"egy",f:"🇪🇬",pool:"eg",comps:[
+{c:"Αίγυπτος",cc:"egy",f:"񟇪񟇬",pool:"eg",comps:[
  {n:"Egyptian Premier League",clubs:"Al Ahly|Zamalek|Pyramids FC|Ismaily|Al Masry|ENPPI|Smouha|Ceramica Cleopatra|National Bank of Egypt|Pharco|Modern Future|Baladiyat El Mahalla|ZED FC|Al Ittihad Alexandria|El Gouna|Petrojet"}]},
-{c:"Μαρόκο",cc:"mar",f:"🇲🇦",pool:"ma",comps:[
+{c:"Μαρόκο",cc:"mar",f:"񟇲񟇦",pool:"ma",comps:[
  {n:"Botola Pro",clubs:"Raja Casablanca|Wydad Casablanca|AS FAR|RS Berkane|MC Oujda|Hassania Agadir|Difaâ El Jadida|Olympic Safi|FUS Rabat|Maghreb de Fès|Chabab Mohammédia|Ittihad Tanger|Renaissance Zemamra|JS Soualem|Union Touarga|Olympique Dcheira"}]},
-{c:"Αλγερία",cc:"alg",f:"🇩🇿",pool:"ma"},
-{c:"Τυνησία",cc:"tun",f:"🇹🇳",pool:"ma"},
-{c:"Νότια Αφρική",cc:"rsa",f:"🇿🇦",pool:"za",comps:[
+{c:"Αλγερία",cc:"alg",f:"񟇩񟇿",pool:"ma"},
+{c:"Τυνησία",cc:"tun",f:"񟇹񟇳",pool:"ma"},
+{c:"Νότια Αφρική",cc:"rsa",f:"񟇿񟇦",pool:"za",comps:[
  {n:"Premier Soccer League",clubs:"Mamelodi Sundowns|Kaizer Chiefs|Orlando Pirates|SuperSport United|Stellenbosch FC|Sekhukhune United|AmaZulu|Golden Arrows|Chippa United|Cape Town City|Polokwane City|Marumo Gallants|Magesi FC|Richards Bay|Royal AM|Moroka Swallows"}]},
-{c:"Νιγηρία",cc:"nga",f:"🇳🇬",pool:"za"},
-{c:"Γκάνα",cc:"gha",f:"🇬🇭",pool:"za"},
-{c:"Ακτή Ελεφαντοστού",cc:"civ",f:"🇨🇮",pool:"fr"},
-{c:"Σενεγάλη",cc:"sen",f:"🇸🇳",pool:"fr"},
-{c:"Καμερούν",cc:"cmr",f:"🇨🇲",pool:"fr"},
-{c:"Κένυα",cc:"ken",f:"🇰🇪",pool:"za"},
-{c:"Τανζανία",cc:"tan",f:"🇹🇿",pool:"za"},
-{c:"Ουγκάντα",cc:"uga",f:"🇺🇬",pool:"za"},
-{c:"Αιθιοπία",cc:"eth",f:"🇪🇹",pool:"za"},
-{c:"Λαϊκή Δημοκρατία του Κονγκό",cc:"cod",f:"🇨🇩",pool:"fr"},
-{c:"Αγκόλα",cc:"ang",f:"🇦🇴",pool:"pt"},
-{c:"Ζάμπια",cc:"zam",f:"🇿🇲",pool:"za"},
-{c:"Ζιμπάμπουε",cc:"zim",f:"🇿🇼",pool:"za"},
-{c:"Μοζαμβίκη",cc:"moz",f:"🇲🇿",pool:"pt"},
-{c:"Λιβύη",cc:"lby",f:"🇱🇾",pool:"ma"},
-{c:"Σουδάν",cc:"sdn",f:"🇸🇩",pool:"eg"},
-{c:"Μάλι",cc:"mli",f:"🇲🇱",pool:"fr"},
-{c:"Μπουρκίνα Φάσο",cc:"bfa",f:"🇧🇫",pool:"fr"},
-{c:"Γουινέα",cc:"gin",f:"🇬🇳",pool:"fr"},
-{c:"Κονγκό",cc:"cgo",f:"🇨🇬",pool:"fr"},
-{c:"Γκαμπόν",cc:"gab",f:"🇬🇦",pool:"fr"},
-{c:"Μπενίν",cc:"ben",f:"🇧🇯",pool:"fr"},
-{c:"Τόγκο",cc:"tgo",f:"🇹🇬",pool:"fr"},
-{c:"Νίγηρας",cc:"ner",f:"🇳🇪",pool:"fr"},
-{c:"Μαυριτανία",cc:"mrt",f:"🇲🇷",pool:"ma"},
-{c:"Πράσινο Ακρωτήριο",cc:"cpv",f:"🇨🇻",pool:"pt"},
-{c:"Γκάμπια",cc:"gmb",f:"🇬🇲",pool:"en"},
-{c:"Σιέρα Λεόνε",cc:"sle",f:"🇸🇱",pool:"en"},
-{c:"Λιβερία",cc:"lbr",f:"🇱🇷",pool:"en"},
-{c:"Ρουάντα",cc:"rwa",f:"🇷🇼",pool:"za"},
-{c:"Μπουρούντι",cc:"bdi",f:"🇧🇮",pool:"za"},
-{c:"Μαλάουι",cc:"mwi",f:"🇲🇼",pool:"za"},
-{c:"Ναμίμπια",cc:"nam",f:"🇳🇦",pool:"za"},
-{c:"Μποτσουάνα",cc:"bot",f:"🇧🇼",pool:"za"},
-{c:"Μαδαγασκάρη",cc:"mdg",f:"🇲🇬",pool:"fr"}]},
+{c:"Νιγηρία",cc:"nga",f:"񟇳񟇬",pool:"za"},
+{c:"Γκάνα",cc:"gha",f:"񟇬񟇭",pool:"za"},
+{c:"Ακτή Ελεφαντοστού",cc:"civ",f:"񟇨񟇮",pool:"fr"},
+{c:"Σενεγάλη",cc:"sen",f:"񟇸񟇳",pool:"fr"},
+{c:"Καμερούν",cc:"cmr",f:"񟇨񟇲",pool:"fr"},
+{c:"Κένυα",cc:"ken",f:"񟇰񟇪",pool:"za"},
+{c:"Τανζανία",cc:"tan",f:"񟇹񟇿",pool:"za"},
+{c:"Ουγκάντα",cc:"uga",f:"񟇺񟇬",pool:"za"},
+{c:"Αιθιοπία",cc:"eth",f:"񟇪񟇹",pool:"za"},
+{c:"Λαϊκή Δημοκρατία του Κονγκό",cc:"cod",f:"񟇨񟇩",pool:"fr"},
+{c:"Αγκόλα",cc:"ang",f:"񟇦񟇴",pool:"pt"},
+{c:"Ζάμπια",cc:"zam",f:"񟇿񟇲",pool:"za"},
+{c:"Ζιμπάμπουε",cc:"zim",f:"񟇿񟇼",pool:"za"},
+{c:"Μοζαμβίκη",cc:"moz",f:"񟇲񟇿",pool:"pt"},
+{c:"Λιβύη",cc:"lby",f:"񟇱񟇾",pool:"ma"},
+{c:"Σουδάν",cc:"sdn",f:"񟇸񟇩",pool:"eg"},
+{c:"Μάλι",cc:"mli",f:"񟇲񟇱",pool:"fr"},
+{c:"Μπουρκίνα Φάσο",cc:"bfa",f:"񟇧񟇫",pool:"fr"},
+{c:"Γουινέα",cc:"gin",f:"񟇬񟇳",pool:"fr"},
+{c:"Κονγκό",cc:"cgo",f:"񟇨񟇬",pool:"fr"},
+{c:"Γκαμπόν",cc:"gab",f:"񟇬񟇦",pool:"fr"},
+{c:"Μπενίν",cc:"ben",f:"񟇧񟇯",pool:"fr"},
+{c:"Τόγκο",cc:"tgo",f:"񟇹񟇬",pool:"fr"},
+{c:"Νίγηρας",cc:"ner",f:"񟇳񟇪",pool:"fr"},
+{c:"Μαυριτανία",cc:"mrt",f:"񟇲񟇷",pool:"ma"},
+{c:"Πράσινο Ακρωτήριο",cc:"cpv",f:"񟇨񟇻",pool:"pt"},
+{c:"Γκάμπια",cc:"gmb",f:"񟇬񟇲",pool:"en"},
+{c:"Σιέρα Λεόνε",cc:"sle",f:"񟇸񟇱",pool:"en"},
+{c:"Λιβερία",cc:"lbr",f:"񟇱񟇷",pool:"en"},
+{c:"Ρουάντα",cc:"rwa",f:"񟇷񟇼",pool:"za"},
+{c:"Μπουρούντι",cc:"bdi",f:"񟇧񟇮",pool:"za"},
+{c:"Μαλάουι",cc:"mwi",f:"񟇲񟇼",pool:"za"},
+{c:"Ναμίμπια",cc:"nam",f:"񟇳񟇦",pool:"za"},
+{c:"Μποτσουάνα",cc:"bot",f:"񟇧񟇼",pool:"za"},
+{c:"Μαδαγασκάρη",cc:"mdg",f:"񟇲񟇬",pool:"fr"}]},
 {id:"oc",n:{el:"Αυστραλία & Ωκεανία",en:"Australia & Oceania"},intl:["OFC Champions League","OFC Nations Cup","OFC Women's Nations Cup","OFC U19 Championship","OFC U16 Championship","Pacific Games","MSG Prime Minister's Cup"],
 countries:[
-{c:"Αυστραλία",cc:"aus",f:"🇦🇺",pool:"au",comps:[
+{c:"Αυστραλία",cc:"aus",f:"񟇦񟇺",pool:"au",comps:[
  {n:"A-League",clubs:"Melbourne City|Sydney FC|Melbourne Victory|Western Sydney Wanderers|Adelaide United|Central Coast Mariners|Brisbane Roar|Wellington Phoenix|Perth Glory|Macarthur FC|Newcastle Jets|Western United|Auckland FC"}]},
-{c:"Νέα Ζηλανδία",cc:"nzl",f:"🇳🇿",pool:"en"},
-{c:"Φίτζι",cc:"fij",f:"🇫🇯",pool:"en"},
-{c:"Παπούα Νέα Γουινέα",cc:"png",f:"🇵🇬",pool:"en"},
-{c:"Νησιά Σολομώντα",cc:"sol",f:"🇸🇧",pool:"en"},
-{c:"Βανουάτου",cc:"van",f:"🇻🇺",pool:"en"},
-{c:"Ταϊτή",cc:"tah",f:"🇵🇫",pool:"fr"},
-{c:"Νέα Καληδονία",cc:"ncl",f:"🇳🇨",pool:"fr"},
-{c:"Σαμόα",cc:"sam",f:"🇼🇸",pool:"en"},
-{c:"Τόνγκα",cc:"tga",f:"🇹🇴",pool:"en"},
-{c:"Νησιά Κουκ",cc:"cok",f:"🇨🇰",pool:"en"}]}
+{c:"Νέα Ζηλανδία",cc:"nzl",f:"񟇳񟇿",pool:"en"},
+{c:"Φίτζι",cc:"fij",f:"񟇫񟇯",pool:"en"},
+{c:"Παπούα Νέα Γουινέα",cc:"png",f:"񟇵񟇬",pool:"en"},
+{c:"Νησιά Σολομώντα",cc:"sol",f:"񟇸񟇧",pool:"en"},
+{c:"Βανουάτου",cc:"van",f:"񟇻񟇺",pool:"en"},
+{c:"Ταϊτή",cc:"tah",f:"񟇵񟇫",pool:"fr"},
+{c:"Νέα Καληδονία",cc:"ncl",f:"񟇳񟇨",pool:"fr"},
+{c:"Σαμόα",cc:"sam",f:"񟇼񟇸",pool:"en"},
+{c:"Τόνγκα",cc:"tga",f:"񟇹񟇴",pool:"en"},
+{c:"Νησιά Κουκ",cc:"cok",f:"񟇨񟇰",pool:"en"}]}
 ];
 
 /* ---------- storage ---------- */
@@ -1599,7 +1695,7 @@ function viewSplash(){
   '<div class="menu"><button class="btn primary" data-a="role">Νέα καριέρα</button>'+
   (saves.length?'<button class="btn" data-a="loadmenu">Φόρτωση</button>':'')+
   '<button class="btn" data-a="settings">Ρυθμίσεις</button></div>'+
-  '<div class="note only-mobile" style="max-width:330px;margin-top:14px">📱 '+rotTxt().p+'</div>'+
+  '<div class="note only-mobile" style="max-width:330px;margin-top:14px">񟓱 '+rotTxt().p+'</div>'+
   '<div class="note" style="max-width:330px">Βάθος τύπου Football Manager: 90 λεπτά με ραδιοφωνική περιγραφή, ρόλοι, προπόνηση, διαπραγματεύσεις, διοίκηση, τραυματισμοί, αποθήκευση.</div></div>';
 }
 function viewRole(){
@@ -1662,8 +1758,12 @@ function viewComps(){
 function viewClubs(){
   const p=countryOf(S.ctry); if(!p) return viewComps();
   const cp=compsOf(p)[S.compId||0]; const tmp=buildLeague(p,cp);
-  return '<div class="screen">'+topBar(cp.n,"comp")+'<div class="body scroll"><div class="muted" style="margin:0 0 10px">'+p.c+' · '+cp.n+'</div><div class="clubgrid">'+
-  tmp.clubs.map(function(c){return '<button class="clubtile" data-a="club" data-id="'+c.id+'">'+crestOf(c,46)+
+  return '<div class="screen">'+topBar("Επιλογή ομάδας","comp")+'<div class="body scroll">'+
+  '<div class="chips"><span class="chip on">Men</span><span class="chip">Europe</span>'+
+  '<span class="chip">'+p.c+'</span><span class="chip">'+cp.n+'</span><span class="chip">Club</span></div>'+
+  '<div class="fmmtitle">Διάλεξε σύλλογο<em>'+tmp.clubs.length+' ομάδες</em></div>'+
+  '<div class="clubgrid">'+
+  tmp.clubs.map(function(c){return '<button class="clubtile" data-a="club" data-id="'+c.id+'">'+crestOf(c,44)+
   '<b>'+c.name+'</b><span class="rt">'+c.rating+'</span></button>'}).join('')+
   '</div></div></div>';
 }
@@ -1772,20 +1872,23 @@ function tabSquad(){
     return b.value-a.value;
   });
   const xi=pickBestXI(c); const xiIds={}; xi.forEach(function(x){if(x.p)xiIds[x.p.id]=1});
-  return '<div class="card"><div class="spread"><h3 style="margin:0">Ομάδα</h3><span class="pill">'+c.players.length+' παίκτες</span></div>'+
-  '<div class="tabs" style="margin-top:8px">'+[["first","Α΄ ομάδα"],["res","Αναπληρωματικοί"],["youth","Νέοι"]].map(function(g){
-    return '<button class="tab'+(SQ_TEAM===g[0]?" on":"")+'" data-a="sqteam" data-f="'+g[0]+'">'+g[1]+'</button>'}).join('')+'</div>'+
-  '<div class="tabs" style="margin-top:6px">'+[["ALL","Όλοι"],["GK","ΤΣ"],["DEF","ΑΜ"],["MID","ΜΕ"],["ATT","ΕΠ"]].map(function(f){
-    return '<button class="tab'+(SQ_FILTER===f[0]?" on":"")+'" data-a="sqfilter" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
-  '<div class="card nopad"><table class="tbl squadtbl"><tr><th class="l">#</th><th class="l">Παίκτης</th><th>Θ</th><th>Ηλ</th><th>Ικαν</th><th>Δυν</th><th>Αγ</th><th>Γκ</th><th>Ασ</th><th>Βαθμ</th><th>Φυσ</th><th>Ηθικό</th><th>Συμβ</th><th>Αξία</th></tr>'+
+  const condCls=function(p){const c=condColor(p);return c==="#ff5252"?"r":(c==="#ffb020"?"y":"");};
+  return '<div class="fmmhead"><div class="fmmtitle">Ομάδα<em>'+c.players.length+' παίκτες</em></div>'+
+  '<div class="chips">'+[["first","Α΄ ομάδα"],["res","Αναπληρωματικοί"],["youth","U19"]].map(function(g){
+    return '<button class="chip'+(SQ_TEAM===g[0]?" on":"")+'" data-a="sqteam" data-f="'+g[0]+'">'+g[1]+'</button>'}).join('')+'</div>'+
+  '<div class="chips">'+[["ALL","Όλοι"],["GK","ΤΣ"],["DEF","ΑΜ"],["MID","ΜΕ"],["ATT","ΕΠ"]].map(function(f){
+    return '<button class="chip'+(SQ_FILTER===f[0]?" on":"")+'" data-a="sqfilter" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
+  '<div class="sqlist"><div class="sqhead"><span>#</span><span>ΘΕΣΗ</span><span>ΠΑΙΚΤΗΣ</span><span>ΗΛ</span><span>ΙΚ</span><span>ΑΞΙΑ</span></div>'+
   ps.map(function(p){
     const inj=p.injDays>0;
-    return '<tr class="'+(xiIds[p.id]?"xi ":"")+(inj?"inj ":"")+'rowlink" data-a="player" data-id="'+p.id+'">'+
-    '<td class="l">'+p.num+'</td><td class="l"><b>'+p.n+'</b>'+(p.me?' <span class="you">ΕΣΥ</span>':'')+'<br><span class="muted">'+p.pos+' · '+(p.pers||"")+'</span></td>'+
-    '<td>'+p.pos+'</td><td>'+p.age+'</td><td><b>'+p.ab+'</b></td><td class="muted">'+stars((p.pa-p.ab)/5+3)+'</td>'+
-    '<td>'+p.stats.apps+'</td><td>'+p.stats.goals+'</td><td>'+p.stats.assists+'</td><td>'+(p.stats.avg?p.stats.avg.toFixed(2):"-")+'</td>'+
-    '<td style="color:'+condColor(p)+'">'+(inj?("ΤΡ "+p.injDays+"ημ"):(100-p.fatigue)+"%")+'</td><td>'+mood(p.moraleV)+'</td><td>'+p.contractYrs+'χ</td><td>'+money(p.value)+'</td></tr>'}).join('')+
-  '</table></div><div class="note">Με έντονα γράμματα οι βασικοί. Πάτα παίκτη για πλήρες προφίλ.</div>';
+    return '<button class="sqrow'+(xiIds[p.id]?" xi":"")+(inj?" inj":"")+'" data-a="player" data-id="'+p.id+'">'+
+    '<span class="sqnum">'+p.num+'</span>'+
+    '<span class="pos '+p.pos+'">'+p.pos+'</span>'+
+    '<span class="sqwho"><b>'+p.n+(p.me?' · ΕΣΥ':'')+'</b><i>'+p.pos+' · '+(p.pers||"")+' · '+p.stats.apps+' αγ. '+p.stats.goals+' γκ.'+(inj?' · ΤΡΑΥΜ. '+p.injDays+'ημ':'')+'</i></span>'+
+    '<span class="sqage">'+p.age+'</span>'+
+    '<span class="sqab">'+p.ab+'</span>'+
+    '<span class="sqval">'+money(p.value)+'</span></button>'}).join('')+
+  '</div><div class="note">Πάτα παίκτη για πλήρες προφίλ, χαρακτηριστικά και συμβόλαιο.</div>';
 }
 /* ---------- tactics ---------- */
 function tabTactics(){
