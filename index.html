@@ -254,6 +254,25 @@ tr.rowlink{cursor:pointer}
 #rotovl p{color:var(--dim);font-size:13px;line-height:1.55;margin:0 0 18px}
 #rotovl .btn{width:100%;max-width:230px;margin:0 auto}
 
+
+/* schedule */
+.sched{display:flex;flex-direction:column}
+.dayrow{display:grid;grid-template-columns:44px 1fr 16px;align-items:center;gap:8px;height:38px;
+border-bottom:1px solid rgba(36,43,82,.8);text-align:left;width:100%}
+.dayrow:last-child{border-bottom:0}
+.dayrow .dname{font-size:10px;font-weight:800;letter-spacing:.8px;color:#7E88AC;text-transform:uppercase}
+.dayrow .dkind{font-size:12px;font-weight:650;color:#E4E9FF}
+.dayrow .darrow{color:#5B5F85;font-size:14px;text-align:right}
+.dayrow .k-rest{color:#7E88AC}
+.dayrow .k-recovery{color:#63C6E8}
+.dayrow .k-physical{color:#FFB020}
+.dayrow .k-technical{color:#9B7BFF}
+.dayrow .k-tactical{color:#63E8A8}
+.dayrow .k-attacking{color:#FF7A85}
+.dayrow .k-defending{color:#5AA8FF}
+.dayrow .k-setpieces{color:#E8A063}
+.dayrow .k-matchprep{color:#D6B4FF}
+
 /* ================= FMM MOBILE SKIN ================= */
 :root{
 --bg:#080A1B;--panel:#12162F;--panel2:#181D3C;--line:#242B52;--txt:#EEF1FC;--dim:#8C95B8;
@@ -1165,6 +1184,129 @@ function doTraining(){
   });
   return out;
 }
+
+/* ============ DEEP TRAINING + SCOUTING ============ */
+const SESSION_KINDS=[["rest","Ξεκούραση"],["recovery","Αποκατάσταση"],["physical","Φυσική"],["technical","Τεχνική"],
+["tactical","Τακτική"],["attacking","Επίθεση"],["defending","Άμυνα"],["setpieces","Στημένες φάσεις"],["matchprep","Προετοιμασία αγώνα"]];
+const DAYS=["Δευ","Τρι","Τετ","Πεμ","Παρ","Σαβ","Κυρ"];
+const AREA_KEYS={attacking:["Finishing","Dribbling","Technique","LongShots"],defending:["Tackling","Marking","Positioning"],
+physical:["Pace","Stamina","Strength"],technical:["Passing","Crossing","Technique","Dribbling"],
+tactical:["Positioning","Decisions","Teamwork","Vision"],setpieces:["Crossing","Finishing","Aerial"],
+matchprep:["Positioning","Decisions","Teamwork"],recovery:[],rest:[]};
+const INDIV_KEYS=["Finishing","Passing","Tackling","Dribbling","Pace","Stamina","Strength","Positioning","Aerial","Vision"];
+function ensureTraining(c){
+  if(!c.plan) c.plan={};
+  const p=c.plan;
+  if(!p.intensity) p.intensity="normal";
+  if(!p.focus) p.focus="attacking";
+  if(!p.days||p.days.length!==7) p.days=["recovery","physical","technical","tactical","attacking","setpieces","rest"];
+  p.indiv=p.indiv||{};
+  if(!c.trainLog) c.trainLog=[];
+  c.coaches=c.coaches||{attack:clubStaffQ("attack"),defence:clubStaffQ("defence"),fitness:clubStaffQ("fitness"),technical:clubStaffQ("technical"),tactical:clubStaffQ("tactical")};
+  return p;
+}
+function clubStaffQ(area){
+  const cl=myClub(); const base=cl&&cl.staff?cl.staff.coach:10;
+  const jitter=((hash(area+((cl&&cl.id)||"x"))%9)-4)*0.6;
+  return clamp(Math.round(base+jitter),3,20);
+}
+function weeklyTraining(club){
+  const c=S.career; if(!c||!club) return;
+  const plan=ensureTraining(c);
+  const intF=plan.intensity==="high"?1.45:plan.intensity==="low"?0.65:1;
+  const facF=1+((((club.facilities&&club.facilities.train)||3)-3)*0.05);
+  const load=plan.days.filter(function(d){return d!=="rest"}).length;
+  const restDays=7-load;
+  const gains=[],hits=[],aches=[];
+  club.players.forEach(function(p){
+    if(p.injDays>0){ p.injDays=Math.max(0,p.injDays-7); return }
+    p.fatigue=clamp((p.fatigue||0)+Math.round(load*3.1*intF-restDays*5),0,100);
+    p.sharp=clamp((p.sharp||60)+Math.round(load*1.1*intF-restDays*1.2),20,100);
+    const cap=p.pa||p.ab;
+    const ageF=p.age<20?1.6:p.age<23?1.35:p.age<26?1.05:p.age<29?0.7:p.age<32?0.4:0.12;
+    const areaOfDay={};
+    plan.days.forEach(function(d){ if(d!=="rest"&&d!=="recovery") areaOfDay[d]=(areaOfDay[d]||0)+1 });
+    let pickArea=plan.focus;
+    const areas=Object.keys(areaOfDay);
+    if(areas.length){
+      let best=areas[0]; areas.forEach(function(a){ if(areaOfDay[a]>areaOfDay[best]) best=a });
+      pickArea=best;
+    }
+    const indiv=plan.indiv[p.id];
+    let prob=0.16*ageF*facF*(0.5+load/10)*intF;
+    if(indiv) prob*=1.4;
+    if(p.ab<cap&&Math.random()<prob){
+      const keys=indiv?[indiv]:(AREA_KEYS[pickArea]||AREA_KEYS.technical);
+      const k=keys[Math.floor(Math.random()*keys.length)];
+      if((p.at[k]||0)<20){ p.at[k]=(p.at[k]||0)+1; gains.push(p.n+" +"+k) }
+      if(Math.random()<0.4&&p.ab<cap){ p.ab=clamp(p.ab+1,35,95) }
+    }
+    if(p.age>31&&Math.random()<0.045*(1+((p.age-31)*0.15))){ p.ab=clamp(p.ab-1,35,95); hits.push(p.n) }
+    const injP=0.0035*load*intF*(p.injuryRisk||1)*((p.fatigue||0)>72?2.4:1)*((p.sharp||60)<45?1.5:1);
+    if(p.injDays<=0&&Math.random()<injP){
+      const inj=INJ_TYPES[Math.floor(Math.random()*INJ_TYPES.length)];
+      const lo=parseInt(inj[1].split("-")[0],10),hi=parseInt(inj[1].split("-")[1],10);
+      p.injDays=ri(rng(Math.random()*1e9),lo,hi); p.injType=inj[0]; aches.push(p.n+" · "+inj[0]);
+    }
+  });
+  c.trainLog.unshift({w:c.week,gains:gains.slice(0,6),hits:hits,aches:aches});
+  c.trainLog=c.trainLog.slice(0,8);
+}
+/* ---------- scouting ---------- */
+function ensureScouting(c){
+  if(!c.scout) c.scout={ops:[],know:{},nextId:1,scouts:[
+    {n:"Νίκος Βασιλείου",judge:15},{n:"Γιώργος Μανωλάκης",judge:12},{n:"Στέλιος Ρίζος",judge:9}]};
+  c.scout.know=c.scout.know||{};
+  if(c.scoutBudget===undefined) c.scoutBudget=1500000;
+  return c.scout;
+}
+function scoutAssign(c,pos,maxAge,scoutIdx){
+  const sc=ensureScouting(c);
+  const cost=350000;
+  if((c.scoutBudget||0)<cost) return false;
+  c.scoutBudget-=cost;
+  sc.ops.push({id:sc.nextId++,pos:pos||"ALL",maxAge:maxAge||0,scout:scoutIdx||0,left:3,seen:0});
+  return true;
+}
+function weeklyScouting(){
+  const c=S.career; if(!c) return; const sc=ensureScouting(c);
+  if(!sc.ops.length) return;
+  sc.ops.forEach(function(op){
+    if(op.left<=0) return;
+    op.left--;
+    const scout=sc.scouts[op.scout]||sc.scouts[0];
+    const pool=[];
+    S.league.clubs.forEach(function(cl){
+      if(cl.id===S.clubId) return;
+      cl.players.forEach(function(p){
+        if(op.pos!=="ALL"&&p.pos!==op.pos) return;
+        if(op.maxAge&&p.age>op.maxAge) return;
+        if((sc.know[p.id]||0)>=100) return;
+        pool.push({p:p,cl:cl});
+      });
+    });
+    pool.sort(function(){return Math.random()-0.5});
+    pool.slice(0,2).forEach(function(x){
+      const p=x.p;
+      const prev=sc.know[p.id]||0;
+      sc.know[p.id]=Math.min(100,prev+Math.max(20,scout.judge*6));
+      const noise=Math.round((100-sc.know[p.id])/9+2);
+      const est=[Math.max(30,p.ab-noise),Math.min(95,p.ab+noise)];
+      const pot=clamp(Math.round((((p.pa||p.ab)-40)/12)+1),1,5);
+      c.reports=c.reports||[];
+      const existing=c.reports.filter(function(r){return r.id===p.id})[0];
+      const rep={id:p.id,name:p.n,pos:p.pos,age:p.age,ab:est[0],abHi:est[1],pot:pot,club:x.cl.name,
+        rec:p.ab>=68?"sign":p.ab>=58?"consider":"avoid",know:sc.know[p.id],scout:scout.n,
+        note:"Εκτίμηση "+est[0]+"–"+est[1]+" · γνώση "+sc.know[p.id]+"% · δυναμικό "+pot+"/5"};
+      if(existing){ Object.keys(rep).forEach(function(k){existing[k]=rep[k]}) }
+      else c.reports.unshift(rep);
+      op.seen++;
+    });
+    if(op.left<=0) c.reports=c.reports||[];
+  });
+  sc.ops=sc.ops.filter(function(op){return op.left>0});
+}
+
 function buyPlayer(pid){
   const L=S.league,c=S.career,club=myClub(); if(!L||!c||!club) return false;
   let target=null,owner=null;
@@ -1267,7 +1409,7 @@ function advanceWeek(){
   const appsBefore=mp?mp.apps:0;
   const out=playRound();
   if(!out){ return }
-  if(c.role==="coach"){ doTraining() }
+  if(c.role==="coach"){ weeklyTraining(myClub()); weeklyScouting(); }
   if(c.role==="player"){ if(!c.youth&&!c.promoted) c.youth=initYouth(myClub()); if(!c.promoted){ youthWeek() } else { updateMe(appsBefore) } }
   if(c.role==="president"){
     const cb=myClub();
@@ -1935,16 +2077,41 @@ function viewSlotPick(){
 }
 /* ---------- training ---------- */
 function tabTraining(){
-  const c=myClub(); const p=S.career.plan||(S.career.plan={intensity:"normal",focus:"attack",individual:null});
-  const report=S.career.trainReport||[];
-  return '<div class="grid2"><div class="card"><h3>Εβδομαδιαίο πλάνο</h3>'+
-  '<div class="field"><label>Ένταση</label><div class="tabs small">'+[["low","Χαμηλή"],["normal","Κανονική"],["high","Υψηλή"]].map(function(x){return '<button class="tab'+(p.intensity===x[0]?" on":"")+'" data-a="train2" data-k="intensity" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
-  '<div class="field"><label>Εστίαση</label><div class="tabs small">'+[["attack","Επίθεση"],["defence","Άμυνα"],["fitness","Φυσική"],["technical","Τεχνική"],["tactical","Τακτική"]].map(function(x){return '<button class="tab'+(p.focus===x[0]?" on":"")+'" data-a="train2" data-k="focus" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
-  '<div class="note">Υψηλή ένταση = ταχύτερη ανάπτυξη, περισσότερη κόπωση και τραυματισμοί.</div></div>'+
-  '<div class="card"><h3>Ατομική προπόνηση</h3><div class="muted">Διάλεξε παίκτη και χαρακτηριστικό.</div>'+
-  '<div class="list" style="margin-top:8px">'+c.players.slice(0,10).map(function(pl){
-    return '<button class="item slim" data-a="indiv" data-id="'+pl.id+'"><div class="nm"><b>'+pl.n+'</b><i>'+pl.pos+' · '+pl.ab+'</i></div>'+(p.individual===pl.id?'<span class="pill">Επιλεγμένος</span>':'')+'</button>'}).join('')+'</div></div>'+
-  '<div class="card"><h3>Αναφορά προπονητή</h3>'+(report.length?report.map(function(r){return '<div class="evt">'+r+'</div>'}).join(''):'<div class="muted">Καμία ακόμη.</div>')+'</div></div>';
+  const c=S.career, club=myClub(), p=ensureTraining(c);
+  const log=c.trainLog||[];
+  const coachLine=function(k,lab){
+    const q=p?clubStaffQ(k):10;
+    return '<div class="field"><label>'+lab+'</label><b>'+stars(Math.round(q/4))+' <span class="muted">'+q+'/20</span></b></div>';
+  };
+  return '<div class="fmmhead"><div class="fmmtitle">Προπόνηση<em>εβδομάδα '+((c.week||0)+1)+'</em></div>'+
+  '<div class="chips">'+[["low","Χαμηλή"],["normal","Κανονική"],["high","Υψηλή"]].map(function(x){
+    return '<button class="chip'+(p.intensity===x[0]?" on":"")+'" data-a="train2" data-k="intensity" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+  '<div class="card"><h3>Εβδομαδιαίο πρόγραμμα</h3><div class="sched">'+
+  p.days.map(function(d,i){
+    const kind=SESSION_KINDS.filter(function(k){return k[0]===d})[0]||SESSION_KINDS[0];
+    return '<button class="dayrow" data-a="cycday" data-i="'+i+'"><span class="dname">'+DAYS[i]+'</span>'+
+    '<span class="dkind k-'+d+'">'+kind[1]+'</span><span class="darrow">›</span></button>'}).join('')+
+  '</div><div class="note">Πάτα μέρα για αλλαγή περιεχομένου. Η ένταση επηρεάζει ανάπτυξη, κόπωση και τραυματισμούς.</div></div>'+
+  '<div class="card"><h3>Ομαδική εστίαση</h3><div class="chips" style="flex-wrap:wrap">'+
+  [["attacking","Επίθεση"],["defending","Άμυνα"],["physical","Φυσική"],["technical","Τεχνική"],["tactical","Τακτική"],["setpieces","Στημένες"]].map(function(x){
+    return '<button class="chip'+(p.focus===x[0]?" on":"")+'" data-a="train2" data-k="focus" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+  '<div class="grid2"><div class="card"><h3>Προπονητικό επιτελείο</h3>'+
+  coachLine("attack","Επίθεση")+coachLine("defence","Άμυνα")+coachLine("fitness","Φυσική")+coachLine("technical","Τεχνική")+coachLine("tactical","Τακτική")+
+  '<div class="note">Η ποιότητα προπονητή και οι εγκαταστάσεις ('+((club.facilities&&club.facilities.train)||3)+'/8) καθορίζουν τον ρυθμό ανάπτυξης.</div></div>'+
+  '<div class="card"><h3>Αναφορά εβδομάδας</h3>'+(log.length?log.slice(0,3).map(function(r){
+    return '<div style="margin-bottom:8px"><div class="muted">Εβδομάδα '+r.w+'</div>'+
+    (r.gains&&r.gains.length?'<div class="evt"><span class="m">↑</span><span>'+r.gains.join(" · ")+'</span></div>':'')+
+    (r.aches&&r.aches.length?'<div class="evt"><span class="m">✚</span><span>'+r.aches.join(" · ")+'</span></div>':'')+
+    (r.hits&&r.hits.length?'<div class="evt"><span class="m">↓</span><span>'+r.hits.join(" · ")+'</span></div>':'')+'</div>'}).join(''):'<div class="muted">Θα εμφανιστεί μετά την πρώτη εβδομάδα.</div>')+'</div></div>'+
+  '<div class="card"><h3>Ατομικά προγράμματα</h3><div class="sqlist"><div class="sqhead"><span>#</span><span>ΘΕΣΗ</span><span>ΠΑΙΚΤΗΣ</span><span>ΗΛ</span><span>ΦΥΣ</span><span>ΠΡΟΓΡΑΜΜΑ</span></div>'+
+  club.players.slice().sort(function(a,b){return b.ab-a.ab}).map(function(pl){
+    const cur=p.indiv[pl.id]||"";
+    return '<button class="sqrow" data-a="indivcyc" data-id="'+pl.id+'"><span class="sqnum">'+pl.num+'</span>'+
+    '<span class="pos '+pl.pos+'">'+pl.pos+'</span>'+
+    '<span class="sqwho"><b>'+pl.n+'</b><i>'+(pl.injDays>0?"Τραυματίας "+pl.injDays+"ημ":pl.pers)+'</i></span>'+
+    '<span class="sqage">'+pl.age+'</span><span class="sqab">'+(100-(pl.fatigue||0))+'</span>'+
+    '<span class="sqval">'+(cur||"—")+'</span></button>'}).join('')+
+  '</div><div class="note">Πάτα παίκτη για να αλλάξεις το ατομικό του πρόγραμμα. Κενό = ομαδική εστίαση.</div></div>';
 }
 /* ---------- table / fixtures ---------- */
 function tableHTML(rows,short){
@@ -2389,18 +2556,33 @@ function masked(p){
   return lo+"-"+hi;
 }
 function tabSearch(){
-  const c=S.career; const L=S.league; const pos=S.scoutPos||"ALL";
-  const all=[]; L.clubs.forEach(function(cl){ if(cl.id===S.clubId)return; cl.players.forEach(function(p){all.push({p:p,cl:cl})}) });
-  all.sort(function(a,b){return b.p.ab-a.p.ab});
-  const list=all.filter(function(x){return pos==="ALL"||x.p.pos===pos}).slice(0,20);
-  return '<div class="card"><div class="spread"><h3 style="margin:0">Αναζήτηση</h3><span class="pill">Μπάτζετ '+money(c.scoutBudget||0)+'</span></div>'+
-  '<div class="tabs" style="margin-top:8px">'+["ALL","GK","DC","MC","AM","FC"].map(function(p){
-    return '<button class="tab'+(pos===p?" on":"")+'" data-a="spos" data-p="'+p+'">'+p+'</button>'}).join('')+'</div></div>'+
-  '<div class="card">'+list.map(function(x){
-    const known=(c.known||{})[x.p.id];
-    return '<div class="evt"><span class="pos '+(POSGROUP[x.p.pos]||"MC")+'">'+x.p.pos+'</span>'+
-    '<span style="flex:1"><b>'+x.p.n+'</b><br><span class="muted">'+x.cl.name+' · '+x.p.age+' · ικαν '+masked(x.p)+'</span></span>'+
-    '<button class="pill" data-a="watchp" data-id="'+x.p.id+'">'+(known?"Επαναφορά":"Σκάουτ")+'</button></div>'}).join('')+'</div>';
+  const c=S.career; const sc=ensureScouting(c);
+  const pos=S.scoutPos||"ALL", maxAge=S.scoutAge||0;
+  const reps=(c.reports||[]).slice(0,6);
+  const sl=c.shortlist||[];
+  return '<div class="fmmhead"><div class="fmmtitle">Σκάουτινγκ<em>μπάτζετ '+money(c.scoutBudget||0)+'</em></div>'+
+  '<div class="chips">'+["ALL","GK","DC","MC","AM","FC"].map(function(p){
+    return '<button class="chip'+(pos===p?" on":"")+'" data-a="spos" data-p="'+p+'">'+(p==="ALL"?"Όλοι":p)+'</button>'}).join('')+'</div>'+
+  '<div class="chips">'+[[0,"Κάθε ηλικία"],[21,"Έως 21"],[25,"Έως 25"],[29,"Έως 29"]].map(function(a){
+    return '<button class="chip'+(maxAge===a[0]?" on":"")+'" data-a="scoutage" data-v="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>'+
+  '<button class="btn primary" data-a="scoutassign" style="margin:2px 0 6px">Νέα ανάθεση σκάουτινγκ · €350k</button></div>'+
+  (sc.ops.length?'<div class="card"><h3>Ενεργές αναθέσεις</h3>'+sc.ops.map(function(op,i){
+    return '<div class="evt"><span class="m">'+op.left+'εβδ</span><span style="flex:1">'+(op.pos==="ALL"?"Όλες οι θέσεις":op.pos)+(op.maxAge?" · έως "+op.maxAge:"")+'<br><span class="muted">'+sc.scouts[op.scout].n+' · '+op.seen+' αναφορές</span></span>'+
+    '<button class="pill" data-a="scoutcancel" data-i="'+i+'">Ακύρωση</button></div>'}).join('')+'</div>':'')+
+  '<div class="card"><h3>Αναφορές</h3>'+(reps.length?reps.map(function(r){
+    const known=r.know||100;
+    return '<div class="card inner"><div class="spread"><b>'+r.name+'</b><span class="pill">'+r.pos+' · '+r.age+'</span></div>'+
+    '<div class="muted">'+r.club+' · '+r.scout+'</div>'+
+    '<div class="field"><label>Εκτίμηση ικανότητας</label><b>'+(r.abHi?r.ab+"–"+r.abHi:r.ab)+'</b></div>'+
+    '<div class="field"><label>Δυναμικό</label><b>'+stars(r.pot)+'</b></div>'+
+    '<div class="bar2"><i style="width:'+known+'%"></i></div><div class="muted">Γνώση '+known+'% · '+(r.rec==="sign"?"Πρόταση απόκτησης":r.rec==="consider"?"Προς εξέταση":"Όχι")+'</div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-a="short" data-id="'+r.id+'">Λίστα</button>'+
+    '<button class="chip" data-a="nego" data-id="'+r.id+'">Πρόταση</button></div></div>'}).join(''):'<div class="muted">Καμία αναφορά ακόμη. Ξεκίνα ανάθεση.</div>')+'</div>'+
+  (sl.length?'<div class="card"><h3>Σύντομη λίστα</h3>'+sl.slice(0,8).map(function(id){
+    let p=null,cl=null; S.league.clubs.forEach(function(x){x.players.forEach(function(y){if(y.id===id){p=y;cl=x}})});
+    if(!p) return "";
+    return '<div class="evt"><span class="pos '+(POSGROUP[p.pos]||"MC")+'">'+p.pos+'</span><span style="flex:1">'+p.n+'<br><span class="muted">'+cl.name+' · '+p.age+' · '+p.ab+'</span></span>'+
+    '<button class="pill" data-a="unshort" data-id="'+id+'">×</button></div>'}).join('')+'</div>':'');
 }
 function tabReports(){
   const c=S.career,rs=c.reports||[];
@@ -2826,6 +3008,28 @@ document.addEventListener("click",function(e){
       render(); break }
     case "refreset": c.refCases=null; render(); break;
     case "spos": S.scoutPos=b.getAttribute("data-p"); render(); break;
+    case "scoutage": S.scoutAge=parseInt(b.getAttribute("data-v"),10)||0; render(); break;
+    case "scoutassign": {
+      const ok=scoutAssign(c,S.scoutPos||"ALL",S.scoutAge||0,0);
+      toast(ok?"Νέα ανάθεση σκάουτινγκ":"Δεν φτάνει το μπάτζετ");
+      render(); break }
+    case "scoutcancel": {
+      const sc=ensureScouting(c), i=parseInt(b.getAttribute("data-i"),10);
+      if(sc.ops[i]){ sc.ops.splice(i,1); toast("Ακυρώθηκε η ανάθεση") }
+      render(); break }
+    case "cycday": {
+      const pl=ensureTraining(c), i=parseInt(b.getAttribute("data-i"),10);
+      const cur=SESSION_KINDS.findIndex(function(k){return k[0]===pl.days[i]});
+      pl.days[i]=SESSION_KINDS[(cur+1)%SESSION_KINDS.length][0];
+      render(); break }
+    case "indivcyc": {
+      const pl=ensureTraining(c), id=b.getAttribute("data-id");
+      const cur=pl.indiv[id]||"";
+      const idx=INDIV_KEYS.indexOf(cur);
+      if(idx<0) pl.indiv[id]=INDIV_KEYS[0];
+      else if(idx===INDIV_KEYS.length-1) delete pl.indiv[id];
+      else pl.indiv[id]=INDIV_KEYS[idx+1];
+      render(); break }
     case "watchp": { const id=b.getAttribute("data-id");
       if((c.scoutBudget||0)<150000){ toast("Δεν φτάνει το μπάτζετ σκάουτινγκ"); break }
       let p=null,cl=null; S.league.clubs.forEach(function(x){x.players.forEach(function(y){if(y.id===id){p=y;cl=x}})});
