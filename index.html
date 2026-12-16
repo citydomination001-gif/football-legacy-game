@@ -1798,7 +1798,7 @@ function mood(v){ return v>=75?"Πολύ καλή":v>=60?"Καλή":v>=45?"Ου�
 function condColor(p){ if(p.injDays>0) return "var(--bad)"; const c=100-p.fatigue; return c>=85?"var(--ok)":c>=65?"var(--warn)":"var(--bad)" }
 function ageCls(a){ return a<24?"var(--ok)":a<30?"var(--txt)":"var(--dim)" }
 function gameTabs(role){
-  if(role==="coach") return [["home",IC.home,"Αρχική"],["inbox",IC.inbox,"Εισερχόμενα"],["squad",IC.squad,"Ομάδα"],["tactics",IC.ball,"Τακτική"],["training",IC.table,"Προπόνηση"],["transfers",IC.xfer,"Μεταγραφές"],["fixtures",IC.table,"Πρόγραμμα"],["table",IC.table,"Βαθμολογία"],["board",IC.user,"Διοίκηση"]];
+  if(role==="coach") return [["home",IC.home,"Αρχική"],["inbox",IC.inbox,"Εισερχόμενα"],["squad",IC.squad,"Ομάδα"],["tactics",IC.ball,"Τακτική"],["training",IC.table,"Προπόνηση"],["transfers",IC.xfer,"Μεταγραφές"],["search",IC.search,"Σκάουτινγκ"],["fixtures",IC.table,"Πρόγραμμα"],["table",IC.table,"Βαθμολογία"],["board",IC.user,"Διοίκηση"]];
   if(role==="player") return [["home",IC.home,"Αρχική"],["me",IC.user,"Εγώ"],["training",IC.table,"Προπόνηση"],["matches",IC.ball,"Αγώνες"],["contract",IC.money,"Συμβόλαιο"],["table",IC.table,"Βαθμολογία"]];
   if(role==="president") return [["home",IC.home,"Αρχική"],["money",IC.money,"Οικονομικά"],["staff",IC.user,"Προπονητής"],["stadium",IC.squad,"Γήπεδο"],["board",IC.table,"Στόχοι"]];
   if(role==="referee") return [["home",IC.home,"Αρχική"],["whistle",IC.ball,"Διαιτησία"],["stats",IC.table,"Αξιολογήσεις"]];
@@ -2306,16 +2306,11 @@ function matchDone(){
   L.round++;
   // weekly recovery / development
   const c=myClub();
-  c.players.forEach(function(p){ if(p.injDays>0){p.injDays=Math.max(0,p.injDays-7)} else {p.fatigue=clamp(p.fatigue-30,0,100); p.sharp=clamp(p.sharp+3,20,100)} });
-  const plan=S.career.plan||{intensity:"normal",focus:"attack"};
-  const ups=[];
-  c.players.forEach(function(p){
-    if(p.stats.apps>=0&&p.injDays===0){
-      const r=trainPlayer(p,plan.intensity,plan.focus,c);
-      if(r&&r.length) ups.push(p.n+": "+r.join(", "));
-    }
-  });
-  S.career.trainReport=ups.slice(0,6);
+  const coached=(S.career.role==="coach");
+  c.players.forEach(function(p){ if(p.injDays>0){ if(!coached) p.injDays=Math.max(0,p.injDays-7); } else {p.fatigue=clamp(p.fatigue-30,0,100); p.sharp=clamp(p.sharp+3,20,100)} });
+  if(coached){ weeklyTraining(c); weeklyScouting(); }
+  if(S.career.role==="coach"||S.career.role==="president"){ S.career.week=(S.career.week||0)+1; }
+  S.career.trainReport=[];
   // board reaction
   const won=m.hg>m.ag&&m.userSide==="h"||m.ag>m.hg&&m.userSide==="a";
   const lost=m.hg<m.ag&&m.userSide==="h"||m.ag<m.hg&&m.userSide==="a";
