@@ -145,6 +145,32 @@ input[type=range]{padding:0;height:28px;accent-color:var(--acc)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#20293f;border:1px solid var(--line);
 padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+/* v0.2 additions */
+.csvg{display:block;flex:0 0 auto;border-radius:50%}
+.crest2{width:38px;height:38px;border-radius:11px;background:#1b2336;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#9aa6c4;flex:0 0 38px}
+.rail button{position:relative}
+.rail .badge{position:absolute;top:4px;right:6px;background:#7c5cff;color:#fff;font-size:9px;border-radius:9px;padding:1px 5px}
+.sw{width:46px;height:26px;border-radius:14px;background:#2a3450;position:relative;cursor:pointer;transition:.2s}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8b96ad;transition:.2s}
+.sw.on{background:#5b3ee8}.sw.on i{left:23px;background:#fff}
+.phead{display:flex;gap:14px;background:#141a28;border:1px solid #222b40;border-radius:14px;padding:14px;margin-bottom:12px}
+.phead .photo{flex:0 0 118px;height:152px;border-radius:12px;background:linear-gradient(160deg,#2b3450,#171d2c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.phead .big{font-size:34px;font-weight:800;color:#4b5876}
+.phead .pn{font-weight:800;font-size:12px;letter-spacing:.5px;text-align:center;padding:0 4px}
+.phead .pp{font-size:10px;color:#9aa6c4;background:#232c42;padding:1px 8px;border-radius:6px}
+.phead .pc{font-size:9px;color:#6f7c99;text-align:center;padding:0 4px}
+.phead .pstats{flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 6px}
+.phead .pstats b{display:block;font-size:13px}
+.phead .pstats span{font-size:9px;color:#7c88a3;text-transform:uppercase;letter-spacing:.4px}
+@media(max-width:620px){
+ .phead{flex-direction:column}
+ .phead .photo{flex:0 0 auto;width:100%;height:120px}
+ .phead .pstats{grid-template-columns:1fr 1fr}
+}
+.pstats{display:flex;gap:10px}
+.pstats>div{flex:1;background:#1b2336;border-radius:10px;padding:10px;text-align:center}
+.pstats b{display:block;font-size:18px}
+.pstats span{font-size:10px;color:#7c88a3}
 
 </style>
 </head>
@@ -152,7 +178,7 @@ padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;opacity:0;transit
 <div id="app"><div style="padding:28px;font-family:sans-serif;color:#8b96ad">Φόρτωση Football Legacy…</div></div>
 <noscript style="font-family:sans-serif;padding:24px;color:#ddd">Χρειάζεται JavaScript για να τρέξει το παιχνίδι.</noscript>
 <script>
-const ASSETS={"music":[],"click":"","back":""};
+const ASSETS={"music":[]};
 </script>
 <script>
 /* ============ name pools ============ */
@@ -662,6 +688,14 @@ function sortedTable(league){
   return Object.keys(t).map(function(k){return t[k]}).sort(function(a,b){
     return b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id.localeCompare(b.id)});
 }
+function pickXI(club){
+  const me=(S.career&&S.career.role==="player"&&S.career.me)?S.career.me.id:null;
+  const bonus=me?6+((S.career.trust||0)):0;
+  return club.players.slice().sort(function(a,b){
+    const av=a.id===me?a.ab+bonus:a.ab, bv=b.id===me?b.ab+bonus:b.ab;
+    return bv-av;
+  }).slice(0,11);
+}
 function teamStrength(club){
   if(!club||!club.players.length) return 55;
   const s=club.players.slice().sort(function(a,b){return b.ab-a.ab}).slice(0,11);
@@ -681,10 +715,11 @@ function simulateMatch(league,hi,ai){
   const la=clamp(1.12*Math.pow(sa/sh,4.2),0.2,4.2);
   const hg=poisson(r,lh),ag=poisson(r,la);
   const ev=[];
-  H.players.slice().sort(function(a,b){return b.ab-a.ab}).slice(0,11).forEach(function(p){p.apps++});
-  A.players.slice().sort(function(a,b){return b.ab-a.ab}).slice(0,11).forEach(function(p){p.apps++});
-  function scorer(club){
-    const cands=club.players.filter(function(p){return p.pos!=="GK"});
+  const HXI=pickXI(H),AXI=pickXI(A);
+  HXI.forEach(function(p){p.apps++});
+  AXI.forEach(function(p){p.apps++});
+  function scorer(xi){
+    const cands=xi.filter(function(p){return p.pos!=="GK"});
     let tot=0; const w=cands.map(function(p){
       let v=p.ab*(p.pos==="FC"?1.9:p.pos==="AM"?1.4:p.pos==="MC"||p.pos==="DM"?1.0:0.55);
       tot+=v;return v});
@@ -692,8 +727,8 @@ function simulateMatch(league,hi,ai){
     for(let i=0;i<cands.length;i++){x-=w[i];if(x<=0) return cands[i]}
     return cands[0];
   }
-  for(let i=0;i<hg;i++){const p=scorer(H);p.goals++;ev.push({m:ri(r,2,90),t:"goal",side:"h",p:p.n})}
-  for(let i=0;i<ag;i++){const p=scorer(A);p.goals++;ev.push({m:ri(r,2,90),t:"goal",side:"a",p:p.n})}
+  for(let i=0;i<hg;i++){const p=scorer(HXI);p.goals++;ev.push({m:ri(r,2,90),t:"goal",side:"h",p:p.n})}
+  for(let i=0;i<ag;i++){const p=scorer(AXI);p.goals++;ev.push({m:ri(r,2,90),t:"goal",side:"a",p:p.n})}
   ev.sort(function(a,b){return a.m-b.m});
   return {round:league.round,h:H.id,a:A.id,hg:hg,ag:ag,ev:ev,date:dateOfRound(league.round)};
 }
@@ -754,6 +789,83 @@ function startMusic(){
 function stopMusic(){if(A.el){A.el.pause();A.el.currentTime=0}}
 function syncMusic(){if(S.music){startMusic()}else{stopMusic()}}
 
+/* ---------- club crests (generated, not real logos) ---------- */
+const CREST_COLORS=[
+["#c8102e","#ffffff"],["#0b1f4b","#d4af37"],["#1b7a3d","#ffffff"],["#6b1d2f","#f0c45e"],
+["#0f4c8a","#f2c230"],["#e85d04","#ffffff"],["#5b21b6","#f5d90a"],["#111827","#9ca3af"],
+["#0ea5e9","#0f172a"],["#b91c1c","#111827"],["#166534","#fde047"],["#7c2d12","#fef3c7"],
+["#1f2937","#ef4444"],["#312e81","#c7d2fe"],["#0d9488","#ffffff"],["#7f1d1d","#fbbf24"]
+];
+function crestCode(name){
+  const clean=name.replace(/[^A-Za-zΑ-Ωα-ωΆ-Ώ\s]/g," ");
+  const words=clean.split(/\s+/).filter(function(w){return w.length>1});
+  if(!words.length) return "FC";
+  if(words.length===1) return words[0].slice(0,3).toUpperCase();
+  return words.slice(0,3).map(function(w){return w.charAt(0)}).join("").toUpperCase();
+}
+function crestSVG(name,cc,size){
+  const h=hash(name+"|"+(cc||""));
+  const pal=CREST_COLORS[h%CREST_COLORS.length];
+  const a=pal[0], b=pal[1];
+  const tpl=h%6;
+  const code=crestCode(name);
+  const s=size||34;
+  let inner="";
+  const w="rgba(255,255,255,.92)";
+  if(tpl===0){
+    inner='<circle cx="50" cy="50" r="46" fill="'+b+'" stroke="#d9b45a" stroke-width="4"/>'+
+      '<clipPath id="cc'+h+'"><circle cx="50" cy="50" r="44"/></clipPath>'+
+      '<g clip-path="url(#cc'+h+')">'+
+      '<rect x="8" y="8" width="84" height="42" fill="'+a+'"/>'+
+      '<rect x="20" y="8" width="8" height="42" fill="'+b+'"/>'+
+      '<rect x="40" y="8" width="8" height="42" fill="'+b+'"/>'+
+      '<rect x="60" y="8" width="8" height="42" fill="'+b+'"/>'+
+      '<rect x="8" y="50" width="84" height="42" fill="'+b+'"/>'+
+      '<rect x="18" y="50" width="10" height="42" fill="'+a+'"/>'+
+      '<rect x="38" y="50" width="10" height="42" fill="'+a+'"/>'+
+      '<rect x="58" y="50" width="10" height="42" fill="'+a+'"/>'+
+      '<rect x="78" y="50" width="10" height="42" fill="'+a+'"/>'+
+      '<rect x="42" y="8" width="16" height="44" fill="'+b+'"/>'+
+      '<rect x="8" y="22" width="84" height="14" fill="'+b+'"/>'+
+      '</g>'+
+      '<path d="M50 12 v22 M36 24 h28" stroke="'+b+'" stroke-width="7"/>';
+  }else if(tpl===1){
+    inner='<path d="M50 4 L92 16 V54 C92 76 72 90 50 96 C28 90 8 76 8 54 V16 Z" fill="'+a+'" stroke="#e5e7eb" stroke-width="3"/>'+
+      '<clipPath id="cc'+h+'"><path d="M50 4 L92 16 V54 C92 76 72 90 50 96 C28 90 8 76 8 54 V16 Z"/></clipPath>'+
+      '<g clip-path="url(#cc'+h+')">'+
+      '<rect x="30" y="4" width="14" height="92" fill="'+b+'"/>'+
+      '<rect x="58" y="4" width="14" height="92" fill="'+b+'"/>'+
+      '<rect x="8" y="70" width="84" height="30" fill="'+b+'" opacity=".35"/>'+
+      '</g>';
+  }else if(tpl===2){
+    inner='<circle cx="50" cy="50" r="45" fill="'+b+'"/>'+
+      '<clipPath id="cc'+h+'"><circle cx="50" cy="50" r="45"/></clipPath>'+
+      '<g clip-path="url(#cc'+h+')">'+
+      '<rect x="5" y="10" width="90" height="14" fill="'+a+'"/>'+
+      '<rect x="5" y="38" width="90" height="14" fill="'+a+'"/>'+
+      '<rect x="5" y="66" width="90" height="14" fill="'+a+'"/>'+
+      '</g><circle cx="50" cy="50" r="45" fill="none" stroke="'+a+'" stroke-width="4"/>';
+  }else if(tpl===3){
+    inner='<circle cx="50" cy="50" r="45" fill="'+b+'"/>'+
+      '<clipPath id="cc'+h+'"><circle cx="50" cy="50" r="45"/></clipPath>'+
+      '<g clip-path="url(#cc'+h+')"><path d="M-10 80 L80 -10 L120 20 L30 110 Z" fill="'+a+'"/></g>'+
+      '<circle cx="50" cy="50" r="45" fill="none" stroke="#e5e7eb" stroke-width="3"/>';
+  }else if(tpl===4){
+    inner='<circle cx="50" cy="50" r="45" fill="'+a+'"/>'+
+      '<path d="M50 5 A45 45 0 0 1 50 95 Z" fill="'+b+'"/>'+
+      '<circle cx="50" cy="50" r="45" fill="none" stroke="#e5e7eb" stroke-width="3"/>';
+  }else{
+    inner='<circle cx="50" cy="50" r="45" fill="'+a+'"/>'+
+      '<path d="M50 18 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 z" fill="'+b+'"/>'+
+      '<circle cx="50" cy="50" r="45" fill="none" stroke="'+b+'" stroke-width="3"/>';
+  }
+  return '<svg class="csvg" width="'+s+'" height="'+s+'" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+    inner+
+    '<rect x="26" y="62" width="48" height="18" rx="4" fill="rgba(8,11,20,.72)"/>'+
+    '<text x="50" y="75.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="'+w+'">'+code+'</text>'+
+    '</svg>';
+}
+
 /* ---------- icons ---------- */
 const IC={
 inbox:'<svg viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><path d="M3 7l9 6 9-6"/></svg>',
@@ -781,6 +893,209 @@ function toast(msg){
   clearTimeout(t._tm);t._tm=setTimeout(function(){t.classList.remove("on")},1600);
 }
 /* ---------- screens ---------- */
+
+/* ---------- role engine ---------- */
+Object.assign(I18N.el,{tactics:"Τακτική",formation:"Σύστημα",mentality:"Νοοτροπία",defensive:"Αμυντική",balanced:"Ισορροπημένη",attacking:"Επιθετική",
+training:"Προπόνηση",focus:"Εστίαση",attack:"Επίθεση",defence:"Άμυνα",fitness:"Φυσική κατάσταση",market:"Αγορά",buy:"Αγορά",offers:"Προσφορές",
+upgrade:"Αναβάθμιση",hire:"Πρόσληψη",fire:"Απόλυση",coachRole:"Προπονητής",whistle:"Σφύριγμα",decision:"Απόφαση",correct:"Σωστό",wrong:"Λάθος",
+reputation:"Φήμη",matches:"Αγώνες",watch:"Παρακολούθηση",report:"Αναφορά",potential:"Δυναμικό",recommend:"Πρόταση",shortlist:"Λίστα",
+retire:"Αποχώρηση",career:"Καριέρα",playerName:"Όνομα παίκτη",create:"Δημιουργία",energy:"Ενέργεια",week:"Εβδομάδα",nextWeek:"Επόμενη εβδομάδα",
+champion:"Πρωταθλητής",seasonEnd:"Τέλος σεζόν",contractOffer:"Πρόταση συμβολαίου",accept:"Αποδοχή",decline:"Άρνηση",academy:"Ακαδημία",
+presidentRole:"Πρόεδρος",scoutRole:"Σκάουτερ",refRole:"Διαιτητής",sponsor:"Χορηγός",income:"Έσοδα",expenses:"Έξοδα",matchday:"Εισιτήρια",
+hireCoach:"Πρόσληψη προπονητή",fireCoach:"Απόλυση προπονητή",newSeason:"Νέα σεζόν",objective:"Στόχος",sacked:"Απολύθηκες",promotion:"Άνοδος",
+train:"Προπόνηση",rest:"Ξεκούραση",media:"Μέσα",gym:"Γυμναστήριο",playNext:"Επόμενος αγώνας",myStats:"Τα στατιστικά μου",potentialStars:"Δυναμικό",
+signPlayer:"Απόκτηση",fee:"Κόστος",noMoney:"Δεν φτάνουν τα χρήματα",signed:"Αποκτήθηκε",watchCost:"Κόστος παρακολούθησης",scoutReport:"Αναφορά σκάουτινγκ",
+refDecision:"Κλήση απόφασης",yellowCard:"Κίτρινη",redCard:"Κόκκινη",penalty:"Πέναλτι",offside:"Οφσάιντ",noCard:"Καμία κάρτα",simulation:"Θέατρο",
+endCareer:"Τέλος καριέρας",becomeCoach:"Συνέχεια ως προπονητής",becomePresident:"Συνέχεια ως πρόεδρος",becomeScout:"Συνέχεια ως σκάουτερ",
+seasonGoals:"Στόχος σεζόν",position:"Θέση",value:"Αξία",ageLbl:"Ηλικία",chooseClubFirst:"Διάλεξε πρώτα ομάδα"});
+Object.assign(I18N.en,{tactics:"Tactics",formation:"Formation",mentality:"Mentality",defensive:"Defensive",balanced:"Balanced",attacking:"Attacking",
+training:"Training",focus:"Focus",attack:"Attack",defence:"Defence",fitness:"Fitness",market:"Market",buy:"Buy",offers:"Offers",
+upgrade:"Upgrade",hire:"Hire",fire:"Fire",coachRole:"Manager",whistle:"Whistle",decision:"Decision",correct:"Correct",wrong:"Wrong",
+reputation:"Reputation",matches:"Matches",watch:"Scout",report:"Report",potential:"Potential",recommend:"Recommendation",shortlist:"Shortlist",
+retire:"Retire",career:"Career",playerName:"Player name",create:"Create",energy:"Energy",week:"Week",nextWeek:"Next week",
+champion:"Champions",seasonEnd:"End of season",contractOffer:"Contract offer",accept:"Accept",decline:"Decline",academy:"Academy",
+presidentRole:"President",scoutRole:"Scout",refRole:"Referee",sponsor:"Sponsor",income:"Income",expenses:"Expenses",matchday:"Matchday",
+hireCoach:"Hire manager",fireCoach:"Sack manager",newSeason:"New season",objective:"Objective",sacked:"You were sacked",promotion:"Promotion",
+train:"Train",rest:"Rest",media:"Media",gym:"Gym",playNext:"Next match",myStats:"My stats",potentialStars:"Potential",
+signPlayer:"Sign",fee:"Fee",noMoney:"Not enough money",signed:"Signed",watchCost:"Scouting cost",scoutReport:"Scout report",
+refDecision:"Decision call",yellowCard:"Yellow",redCard:"Red",penalty:"Penalty",offside:"Offside",noCard:"No card",simulation:"Simulation",
+endCareer:"End career",becomeCoach:"Continue as manager",becomePresident:"Continue as president",becomeScout:"Continue as scout",
+seasonGoals:"Season objective",ageLbl:"Age",chooseClubFirst:"Pick a club first"});
+
+function newCareer(role,club){
+  const rating=club?club.rating:55;
+  return {role:role,week:0,season:2026,
+    budget:Math.round((4+Math.max(0,rating-55)*0.6)*1000000),
+    money:Math.round((10+Math.max(0,rating-55)*1.2)*1000000),
+    tactics:{formation:"4-3-3",mentality:"balanced"},
+    training:"attack",sponsor:null,coachQ:1,stadiumLvl:1,
+    rep:55,refGames:0,refCorrect:0,yellow:0,red:0,
+    reports:[],shortlist:[],scoutBudget:600000,
+    me:null,log:[],objectives:null,sacked:false,finished:false};
+}
+function makeMePlayer(club,name,pos){
+  const r=rng(hash("me|"+(name||"p")+"|"+club.id));
+  const ab=44+Math.floor(r()*6);
+  const at={};
+  ["Pace","Stamina","Strength","Aggression","Creativity","Decisions","Leadership","Positioning","Teamwork","Technique","Finishing","Passing","Tackling","Dribbling","Crossing","Marking","LongShots","Vision","Throwing"].forEach(function(k){at[k]=clamp(Math.round((ab-40)/3)+Math.floor(r()*4)-1,1,20)});
+  const p={pot:clamp(club.rating+2+Math.floor(r()*7),68,92),id:club.id+"-me",n:name||"Νέος Παίκτης",pos:pos||"FC",role:ROLEMAP[pos||"FC"],age:16,ab:ab,num:0,
+    cond:100,morale:"Good",form:6,goals:0,apps:0,rating:0,value:valueOf(ab,16),wage:1200,contract:2027,at:at,key:false,me:true};
+  club.players.push(p);
+  const sorted=club.players.slice().sort(function(a,b){const o={GK:0,DL:1,DC:2,DR:3,DM:4,MC:5,ML:6,MR:7,AM:8,FC:9};return o[a.pos]-o[b.pos]||b.ab-a.ab});
+  sorted.forEach(function(x,i){x.num=i+1});
+  return p;
+}
+function myPlayer(){
+  const c=myClub(); if(!c||!S.career||!S.career.me) return null;
+  return c.players.filter(function(p){return p.id===S.career.me.id})[0]||null;
+}
+function tacticsMod(){
+  const c=S.career||{}; const t=c.tactics||{formation:"4-3-3",mentality:"balanced"};
+  let att=1,def=1;
+  if(t.mentality==="attacking"){att=1.10;def=0.93}
+  if(t.mentality==="defensive"){att=0.92;def=1.10}
+  const f=t.formation;
+  if(f==="4-4-2"){att*=1.0;def*=1.0}
+  if(f==="4-3-3"){att*=1.04;def*=0.98}
+  if(f==="3-5-2"){att*=1.02;def*=1.02}
+  if(f==="4-2-3-1"){att*=1.03;def*=1.01}
+  if(f==="5-3-2"){att*=0.94;def*=1.08}
+  return {att:att,def:def};
+}
+function coachMult(){ return S.career&&S.career.coachQ?S.career.coachQ:1; }
+function doTraining(){
+  const c=S.career; const club=myClub(); if(!club) return [];
+  const focus=c?c.training:"attack";
+  const pool=club.players.filter(function(p){return p.pos!=="GK"}).sort(function(){return Math.random()-0.5}).slice(0,4);
+  const out=[];
+  pool.forEach(function(p){
+    const key=focus==="attack"?(p.pos==="FC"?"Finishing":"Passing"):focus==="defence"?"Tackling":"Stamina";
+    if(p.at[key]!==undefined&&p.at[key]<20){p.at[key]+=1;out.push(p.n)}
+    if(Math.random()<0.35&&p.ab<92)p.ab+=1;
+    p.form=clamp(p.form+ (Math.random()<0.5?1:0),1,10);
+  });
+  return out;
+}
+function buyPlayer(pid){
+  const L=S.league,c=S.career,club=myClub(); if(!L||!c||!club) return false;
+  let target=null,owner=null;
+  L.clubs.forEach(function(cl){cl.players.forEach(function(p){if(p.id===pid){target=p;owner=cl}})});
+  if(!target) return false;
+  const fee=Math.round(target.value*1.25);
+  if(c.budget<fee) return false;
+  c.budget-=fee;
+  const copy=JSON.parse(JSON.stringify(target));
+  copy.id=club.id+"-b"+Math.floor(Math.random()*100000);
+  copy.wage=Math.round(copy.wage*1.1);
+  club.players.push(copy);
+  return true;
+}
+function marketList(maxFee){
+  const L=S.league,out=[];
+  if(!L) return out;
+  L.clubs.forEach(function(cl){ if(cl.id===S.clubId) return;
+    cl.players.forEach(function(p){ const fee=Math.round(p.value*1.25);
+      if(p.ab>=50&&(!maxFee||fee<=maxFee)) out.push({p:p,club:cl,fee:fee}) });
+  });
+  out.sort(function(a,b){return b.p.ab-a.p.ab});
+  return out.slice(0,24);
+}
+/* referee */
+const REF_CASES=[
+ {q:"Η μπάλα χτυπά το χέρι του αμυντικού μέσα στην περιοχή, το χέρι μακριά από το σώμα.",opts:["Πέναλτι","Κανένα","Κίτρινη"],ok:0,why:"Χέρι σε αφύσικη θέση μέσα στην περιοχή."},
+ {q:"Επιθετικός φεύγει μόνος, ο τελευταίος αμυντικός τον ανατρέπει έξω από την περιοχή.",opts:["Κόκκινη","Κίτρινη","Πλεονέκτημα"],ok:0,why:"Ανατροπή καθαρής ευκαιρίας για γκολ."},
+ {q:"Ο επιθετικός πέφτει χωρίς επαφή, ζητώντας πέναλτι.",opts:["Πέναλτι","Κίτρινη για θέατρο","Κανένα"],ok:1,why:"Προσομοίωση, κίτρινη κάρτα."},
+ {q:"Τάκλιν από πίσω με τις τάπες, πρώτα η μπάλα, μετά το πόδι.",opts:["Κανένα","Κίτρινη","Κόκκινη"],ok:1,why:"Επικίνδυνο παιχνίδι, κίτρινη."},
+ {q:"Ο αμυντικός σταματά τη μπάλα με το χέρι έξω από την περιοχή, σε αντεπίθεση.",opts:["Κόκκινη","Κίτρινη","Κανένα"],ok:1,why:"Διακοπή πολλά υποσχόμενης επίθεσης, κίτρινη."},
+ {q:"Ο επιθετικός είναι σε θέση οφσάιντ όταν φεύγει η πάσα, αλλά δεν επεμβαίνει.",opts:["Οφσάιντ","Κανένα","Κίτρινη"],ok:1,why:"Χωρίς επέμβαση δεν είναι παράβαση."}
+];
+function refMatch(){
+  const c=S.career; if(!c) return null;
+  const cases=[]; const used={};
+  while(cases.length<3){const i=Math.floor(Math.random()*REF_CASES.length); if(used[i])continue; used[i]=1; cases.push(REF_CASES[i])}
+  return cases;
+}
+function refAnswer(idx,ok){
+  const c=S.career; if(!c) return;
+  c.refGames++;
+  if(ok){c.refCorrect++;c.rep=clamp(c.rep+2,0,100)}
+  else{c.rep=clamp(c.rep-2,0,100)}
+}
+/* scout */
+function scoutReportFor(player,club){
+  const r=Math.random();
+  const stars=clamp(Math.round((player.ab-40)/8)+ (r<0.25?1:0),1,5);
+  const pot=clamp(stars+(player.age<21?1:0),1,5);
+  const rec=stars>=4?"sign":stars>=3?"consider":"avoid";
+  return {id:player.id,name:player.n,pos:player.pos,age:player.age,ab:player.ab,club:club.name,stars:stars,pot:pot,rec:rec};
+}
+/* end of season */
+function seasonSummary(){
+  const L=S.league,club=myClub(); if(!L||!club) return null;
+  const tbl=sortedTable(L); const pos=tbl.findIndex(function(r){return r.id===club.id})+1;
+  return {pos:pos,of:L.clubs.length,champion:tbl[0].id===club.id,pts:tbl.find(function(r){return r.id===club.id}).pts};
+}function initYouth(club){
+  return {round:0,apps:0,goals:0,sum:0,level:Math.max(42,(club?club.rating:60)-16),log:[]};
+}
+function youthWeek(){
+  const c=S.career,club=myClub(),p=myPlayer();
+  if(!c||!p||!club) return null;
+  if(!c.youth) c.youth=initYouth(club);
+  const y=c.youth; y.round++;
+  const diff=(p.ab+(c.trust||0)*0.6)-y.level;
+  const gf=Math.max(0,Math.round(1.15+diff*0.12+Math.random()*1.8-0.7));
+  const ga=Math.max(0,Math.round(1.25-diff*0.09+Math.random()*1.8-0.7));
+  const rating=clamp(6.15+diff*0.035+Math.random()*1.1,4.4,9.6);
+  const scored=Math.random()<0.22+Math.max(diff,0)*0.01;
+  y.apps++; y.sum+=rating; if(scored) y.goals++;
+  y.log.unshift({r:y.round,gf:gf,ga:ga,rating:rating,scored:scored});
+  y.log=y.log.slice(0,6);
+  const cap=p.pot||Math.min(95,p.ab+20);
+  if(p.ab<cap){ const g=(rating>8.2?2:rating>6.8?1:0)+(Math.random()<0.3?1:0); p.ab=Math.min(cap,p.ab+g); }
+  c.trust=Math.min(12,(c.trust||0)+0.5);
+  const xi=club.players.filter(function(x){return x.id!==p.id}).sort(function(a,b){return b.ab-a.ab}).slice(0,11);
+  const cut=xi.length?xi[xi.length-1].ab:99;
+  if(!c.promoted&&p.ab>=cut-4){c.promoted=true;c.promotedWeek=c.week}
+  return {gf:gf,ga:ga,rating:rating,scored:scored};
+}
+function updateMe(appsBefore){
+  const p=myPlayer(),c=S.career; if(!p) return;
+  if(p.apps>appsBefore){
+    const base=6.0+(p.ab-45)*0.05+Math.random()*1.1;
+    p.rating=p.rating?((p.rating*Math.max(p.apps-1,0)+base)/p.apps):base;
+    if(Math.random()<0.55) p.ab=Math.min(95,p.ab+1);
+    c.energy=Math.max(10,c.energy-12);
+    p.form=clamp(p.form+1,1,10);
+    c.trust=Math.min(10,(c.trust||0)+(base>7?1:0));
+  }else{
+    c.trust=Math.min(10,(c.trust||0)+1);
+  }
+}
+function advanceWeek(){
+  const c=S.career; if(!c) return;
+  if(c.role==="referee"||c.role==="scout"){ c.week++; return }
+  const mp=c.role==="player"?myPlayer():null;
+  const appsBefore=mp?mp.apps:0;
+  const out=playRound();
+  if(!out){ return }
+  if(c.role==="coach"){ doTraining() }
+  if(c.role==="player"){ if(!c.youth&&!c.promoted) c.youth=initYouth(myClub()); if(!c.promoted){ youthWeek() } else { updateMe(appsBefore) } }
+  if(c.role==="president"){
+    const cb=myClub();
+    c.money+=Math.round(cb.rating*40000*c.stadiumLvl);
+    if(c.sponsorValue) c.money+=Math.round(c.sponsorValue/20);
+  }
+  c.week++;
+}
+
+
+/* ---------- shared UI ---------- */
+function crestOf(club,size){ return crestSVG(club?club.name:"FL",club?club.id.slice(0,3):"",size||34) }
+function clubById(id){ return S.league?S.league.clubs.filter(function(c){return c.id===id})[0]:null }
+function topBar(title,backTo){
+  return '<div class="top"><button class="iconbtn" data-a="back" data-to="'+(backTo||"home")+'">'+IC.back+'</button>'+
+  '<div class="ttl"><b>'+title+'</b><i>'+T("app")+'</i></div></div>';
+}
 function render(){
   const app=document.getElementById("app");
   if(S.screen==="splash") app.innerHTML=viewSplash();
@@ -789,6 +1104,8 @@ function render(){
   else if(S.screen==="country") app.innerHTML=viewCountries();
   else if(S.screen==="comp") app.innerHTML=viewComps();
   else if(S.screen==="club") app.innerHTML=viewClubs();
+  else if(S.screen==="createPlayer") app.innerHTML=viewCreatePlayer();
+  else if(S.screen==="retire") app.innerHTML=viewRetire();
   else if(S.screen==="game") app.innerHTML=viewGame();
   else if(S.screen==="player") app.innerHTML=viewPlayer();
   else if(S.screen==="settings") app.innerHTML=viewSettings();
@@ -800,7 +1117,7 @@ function viewSplash(){
   '<div class="tag">'+T("tag")+'</div><div class="menu">'+
   '<button class="btn primary" data-a="role">'+T("newGame")+'</button>'+
   '<button class="btn" data-a="settings">'+T("settings")+'</button></div>'+
-  '<div class="note" style="max-width:320px">v0.1 · '+T("teams")+': '+countClubs()+' · '+WORLD.length+' '+T("continent").toLowerCase()+'</div></div>';
+  '<div class="note" style="max-width:320px">v0.2 · '+countClubs()+' clubs · '+WORLD.length+' continents</div></div>';
 }
 function countClubs(){
   let n=0;WORLD.forEach(function(c){c.countries.forEach(function(p){if(p.comps)p.comps.forEach(function(cp){n+=clubListFor(p,cp).length})})});
@@ -808,187 +1125,267 @@ function countClubs(){
 }
 function viewRole(){
   const roles=[
-    ["coach","coach","Ένας σύλλογος, οι αποφάσεις, τα αποτελέσματα.",true],
-    ["player","player","Από τις ακαδημίες στην κορυφή.",false],
-    ["president","president","Χρήματα, χορηγοί, πρόσληψη προπονητή.",false],
-    ["referee","referee","Σφυρίζεις, κρίνεις, χτίζεις φήμη.",false],
-    ["scout","scout","Βρίσκεις ταλέντα και τα πουλάς.",false]
+    ["coach","coach","Ο σύλλογος, οι αποφάσεις, τα αποτελέσματα."],
+    ["player","player","Από την ακαδημία στην κορυφή."],
+    ["president","president","Χρήματα, χορηγοί, προπονητής."],
+    ["referee","referee","Σφυρίζεις, κρίνεις, χτίζεις φήμη."],
+    ["scout","scout","Βρίσκεις ταλέντα και τα προτείνεις."]
   ];
   return '<div class="screen"><div class="top"><button class="iconbtn" data-a="home">'+IC.back+'</button>'+
   '<div class="ttl"><b>'+T("chooseRole")+'</b><i>'+T("app")+'</i></div></div>'+
   '<div class="body scroll"><div class="list">'+roles.map(function(r){
-    return '<button class="item'+(r[3]?"":" de")+'" data-a="pickrole" data-r="'+r[0]+'">'+
-    '<div class="crest">'+(r[3]?"✓":"·")+'</div><div class="nm"><b>'+T(r[1])+'</b><i>'+(r[3]?r[2]:T("comingSoon"))+'</i></div>'+
-    (r[3]?'<span class="ch">›</span>':'<span class="pill">0.2</span>')+'</button>'}).join('')+'</div></div></div>';
+    return '<button class="item" data-a="pickrole" data-r="'+r[0]+'">'+crestSVG(r[0],"",34)+
+    '<div class="nm"><b>'+T(r[0])+'</b><i>'+r[2]+'</i></div><span class="ch">›</span></button>'}).join('')+
+  '</div></div></div>';
 }
 function viewContinents(){
-  return '<div class="screen">'+topBar(T("chooseContinent"),"newgame")+
+  return '<div class="screen">'+topBar(T("chooseContinent"),"role")+
   '<div class="body scroll"><div class="list">'+WORLD.map(function(c){
-    return '<button class="item" data-a="cont" data-id="'+c.id+'">'+
-    '<div class="crest">'+(c.intl.length?c.intl.length:"")+'</div><div class="nm"><b>'+(c.n[S.lang]||c.n.el)+'</b>'+
-    '<i>'+c.countries.length+' '+T("country").toLowerCase()+'</i></div><span class="ch">›</span></button>'}).join('')+
+    return '<button class="item" data-a="cont" data-id="'+c.id+'"><div class="crest2">'+(c.intl.length)+'</div>'+
+    '<div class="nm"><b>'+(c.n[S.lang]||c.n.el)+'</b><i>'+c.countries.length+' '+T("country").toLowerCase()+'</i></div><span class="ch">›</span></button>'}).join('')+
   '</div></div></div>';
 }
 function contById(id){return WORLD.filter(function(c){return c.id===id})[0]}
+function countryOf(cc){const c=contById(S.cont);if(!c)return null;return c.countries.filter(function(p){return p.cc===cc})[0]}
 function viewCountries(){
   const c=contById(S.cont); if(!c) return viewContinents();
   let html='<div class="screen">'+topBar(c.n[S.lang]||c.n.el,"continent")+'<div class="body scroll">';
   if(c.intl&&c.intl.length){
-    html+='<div class="card"><h3>'+T("international")+'</h3><div class="list">'+c.intl.map(function(nm){
-      return '<div class="item" style="opacity:.55"><div class="crest">★</div><div class="nm"><b>'+nm+'</b><i>'+T("comingSoon")+'</i></div></div>'}).join('')+'</div></div>';
+    html+='<div class="card"><h3>'+T("international")+'</h3><div class="list">'+c.intl.slice(0,8).map(function(nm){
+      return '<div class="item" style="opacity:.5"><div class="crest2">★</div><div class="nm"><b>'+nm+'</b><i>'+T("comingSoon")+'</i></div></div>'}).join('')+'</div></div>';
   }
   html+='<div class="card"><h3>'+T("country")+'</h3><div class="list">'+c.countries.map(function(p){
-    return '<button class="item" data-a="country" data-cc="'+p.cc+'"><div class="crest">'+(p.f||"")+'</div>'+
+    return '<button class="item" data-a="country" data-cc="'+p.cc+'"><div class="crest2">'+(p.f||"")+'</div>'+
     '<div class="nm"><b>'+p.c+'</b><i>'+((p.comps&&p.comps.length)||1)+' '+T("competition").toLowerCase()+'</i></div><span class="ch">›</span></button>'}).join('')+'</div></div></div></div>';
   return html;
 }
-function countryOf(cc){const c=contById(S.cont);if(!c)return null;return c.countries.filter(function(p){return p.cc===cc})[0]}
 function viewComps(){
   const p=countryOf(S.ctry); if(!p) return viewCountries();
   const comps=(p.comps&&p.comps.length)?p.comps:[{n:T("division")+" 1"}];
   return '<div class="screen">'+topBar(p.c,"country")+'<div class="body scroll"><div class="card"><h3>'+T("chooseCompetition")+'</h3><div class="list">'+
   comps.map(function(cp,i){
     const list=clubListFor(p,cp);
-    return '<button class="item" data-a="comp" data-i="'+i+'"><div class="crest">'+(i+1)+'</div>'+
-    '<div class="nm"><b>'+cp.n+'</b><i>'+list.length+' '+T("teams")+' · '+(p.c)+'</i></div><span class="ch">›</span></button>'}).join('')+
+    return '<button class="item" data-a="comp" data-i="'+i+'"><div class="crest2">'+(i+1)+'</div>'+
+    '<div class="nm"><b>'+cp.n+'</b><i>'+list.length+' '+T("teams")+'</i></div><span class="ch">›</span></button>'}).join('')+
   '</div></div></div></div>';
 }
 function viewClubs(){
   const p=countryOf(S.ctry); if(!p) return viewComps();
   const comps=(p.comps&&p.comps.length)?p.comps:[{n:T("division")+" 1"}];
-  const cp=comps[S.compId];
+  const cp=comps[S.compId||0];
   const tmp=buildLeague(p,cp);
-  window.__tmp=tmp;
   return '<div class="screen">'+topBar(cp.n,"comp")+'<div class="body scroll">'+
   '<div class="muted" style="margin:0 0 8px">'+p.c+' · '+cp.n+'</div><div class="list">'+
   tmp.clubs.map(function(c){
-    return '<button class="item" data-a="club" data-id="'+c.id+'"><div class="crest">'+c.short+'</div>'+
+    return '<button class="item" data-a="club" data-id="'+c.id+'">'+crestOf(c,38)+
     '<div class="nm"><b>'+c.name+'</b><i>'+c.stadium+' · '+c.capacity.toLocaleString("en-US")+'</i></div>'+
     '<span class="pill">'+c.rating+'</span></button>'}).join('')+'</div></div></div>';
 }
-function topBar(title,backTo){
-  return '<div class="top"><button class="iconbtn" data-a="back" data-to="'+backTo+'">'+IC.back+'</button>'+
-  '<div class="ttl"><b>'+title+'</b><i>'+T("app")+'</i></div></div>';
+function viewCreatePlayer(){
+  return '<div class="screen">'+topBar(T("create"),"club")+'<div class="body scroll">'+
+  '<div class="card"><h3>'+T("playerName")+'</h3><input id="pname" value="Νίκος Παπαδόπουλος" style="width:100%;background:#1b2336;color:#e9edf7;border:1px solid #2a3450;border-radius:10px;padding:12px;font-size:15px"></div>'+
+  '<div class="card"><h3>'+T("position")+'</h3><div class="tabs" id="pospick">'+
+  ["GK","DC","DL","DR","DM","MC","AM","FC"].map(function(p,i){return '<button class="tab'+(i===7?" on":"")+'" data-a="setpos" data-p="'+p+'">'+p+'</button>'}).join('')+
+  '</div></div>'+
+  '<div class="card"><button class="btn primary" data-a="startPlayer">'+T("create")+'</button></div></div></div>';
+}
+function viewRetire(){
+  return '<div class="screen">'+topBar(T("endCareer"),"game")+'<div class="body scroll">'+
+  '<div class="card"><h3>'+T("career")+'</h3><div class="muted">'+T("ageLbl")+': '+(S.career&&S.career.me?S.career.me.age:"-")+'</div></div>'+
+  '<div class="list"><button class="item" data-a="nextrole" data-r="coach"><div class="nm"><b>'+T("becomeCoach")+'</b></div><span class="ch">›</span></button>'+
+  '<button class="item" data-a="nextrole" data-r="president"><div class="nm"><b>'+T("becomePresident")+'</b></div><span class="ch">›</span></button>'+
+  '<button class="item" data-a="nextrole" data-r="scout"><div class="nm"><b>'+T("becomeScout")+'</b></div><span class="ch">›</span></button></div></div>';
 }
 /* ---------- game shell ---------- */
+function railFor(role){
+  if(role==="coach") return [["home",IC.home],["squad",IC.squad],["tactics",IC.ball],["training",IC.table],["market",IC.xfer],["table",IC.table],["settings",IC.gear]];
+  if(role==="player") return [["home",IC.home],["me",IC.user],["training",IC.table],["table",IC.table],["settings",IC.gear]];
+  if(role==="president") return [["home",IC.home],["money",IC.money],["staff",IC.user],["stadium",IC.squad],["table",IC.table],["settings",IC.gear]];
+  if(role==="referee") return [["home",IC.home],["whistle",IC.ball],["stats",IC.table],["settings",IC.gear]];
+  return [["home",IC.home],["search",IC.search],["reports",IC.inbox],["shortlist",IC.squad],["settings",IC.gear]];
+}
 function viewGame(){
-  const c=myClub(); if(!c) return viewSplash();
-  const tabs=[["home",IC.home],["squad",IC.squad],["table",IC.table],["fixtures",IC.ball],["inbox",IC.inbox],["transfers",IC.xfer],["finances",IC.money],["settings",IC.gear]];
+  const c=myClub(); if(!c||!S.career) return viewSplash();
+  const tabs=railFor(S.career.role);
+  if(!tabs.some(function(t){return t[0]===S.tab})) S.tab="home";
   let body="";
-  if(S.tab==="home") body=tabHome();
-  else if(S.tab==="squad") body=tabSquad();
-  else if(S.tab==="table") body=tabTable();
-  else if(S.tab==="fixtures") body=tabFixtures();
-  else if(S.tab==="inbox") body=tabInbox();
-  else if(S.tab==="transfers") body=tabTransfers();
-  else if(S.tab==="finances") body=tabFinances();
-  else body=tabSettings();
+  const map={home:tabHome,squad:tabSquad,tactics:tabTactics,training:tabTraining,market:tabMarket,table:tabTable,
+    me:tabMe,money:tabMoney,staff:tabStaff,stadium:tabStadium,whistle:tabWhistle,stats:tabRefStats,
+    search:tabSearch,reports:tabReports,shortlist:tabShortlist,settings:tabSettings};
+  body=(map[S.tab]||tabHome)();
   return '<div class="game"><div class="rail">'+tabs.map(function(t){
     return '<button class="'+(S.tab===t[0]?"on":"")+'" data-a="tab" data-t="'+t[0]+'">'+t[1]+
-    (t[0]==="inbox"?'<span class="badge">3</span>':'')+'</button>'}).join('')+'</div>'+
-    '<div class="main"><div class="top"><button class="iconbtn" data-a="world">'+IC.globe+'</button>'+crest(34)+
-    '<div class="ttl"><b>'+c.name+'</b><i>'+S.league.name+' · '+T("season")+' '+S.league.season+'/'+(S.league.season+1)+'</i></div>'+
+    (t[0]==="reports"&&S.career.reports.length?'<span class="badge">'+S.career.reports.length+'</span>':'')+'</button>'}).join('')+'</div>'+
+    '<div class="main"><div class="top">'+crestOf(c,34)+
+    '<div class="ttl"><b>'+c.name+'</b><i>'+T(S.career.role)+' · '+S.league.name+'</i></div>'+
     '<button class="cont" data-a="continue">'+T("continue")+'</button></div>'+
     '<div class="body scroll">'+body+'</div></div></div>';
 }
 function nextFixture(){
-  const L=S.league; if(L.round>=L.fixtures.length) return null;
+  const L=S.league; if(!L||L.round>=L.fixtures.length) return null;
   return L.fixtures[L.round].filter(function(f){return f.h===S.clubId||f.a===S.clubId})[0]||null;
 }
 function tabHome(){
-  const c=myClub(), L=S.league; const st=sortedTable(L); const pos=st.findIndex(function(r){return r.id===c.id})+1;
+  const c=myClub(),L=S.league; const st=sortedTable(L); const rank=st.findIndex(function(r){return r.id===c.id})+1;
   const fx=nextFixture(); let html="";
+  if(S.career.role==="coach"&&S.career.objectives) html+='<div class="card"><h3>'+T("objective")+'</h3><div>'+S.career.objectives+'</div></div>';
   html+='<div class="card"><h3>'+T("nextMatch")+'</h3>';
   if(fx){
-    const h=L.clubs.filter(function(x){return x.id===fx.h})[0], a=L.clubs.filter(function(x){return x.id===fx.a})[0];
-    html+='<div class="score"><div class="t">'+h.name+'</div><div class="n" style="font-size:16px;color:#8b96ad">vs</div><div class="t">'+a.name+'</div></div>'+
+    const h=clubById(fx.h),a=clubById(fx.a);
+    html+='<div class="score"><div class="t">'+h.name+'</div><div style="color:#8b96ad">vs</div><div class="t">'+a.name+'</div></div>'+
     '<div class="spread"><span class="muted">'+fmtDate(dateOfRound(L.round))+'</span><span class="pill">'+T("kickoff")+' 20:45</span></div>';
-  }else{html+='<div class="muted">'+T("noData")+'</div>'}
+  }else html+='<div class="muted">'+T("seasonEnd")+'</div>';
   html+='</div>';
-  html+='<div class="card"><div class="spread"><h3 style="margin:0">'+T("leagueTable")+'</h3><span class="pill">'+(pos||"-")+' / '+L.clubs.length+'</span></div>'+
-  '<div style="margin-top:10px">'+tableHTML(st.slice(0,6))+'</div></div>';
+  html+='<div class="card"><div class="spread"><h3 style="margin:0">'+T("leagueTable")+'</h3><span class="pill">'+(rank||"-")+'/'+L.clubs.length+'</span></div>'+
+  '<div style="margin-top:10px">'+tableHTML(st.slice(0,5))+'</div></div>';
   const last=L.results.filter(function(m){return m.h===c.id||m.a===c.id}).slice(-3).reverse();
   html+='<div class="card"><h3>'+T("results")+'</h3>';
   if(!last.length) html+='<div class="muted">'+T("noData")+'</div>';
   last.forEach(function(m){
-    const home=m.h===c.id; const opp=L.clubs.filter(function(x){return x.id===(home?m.a:m.h)})[0];
+    const home=m.h===c.id; const opp=clubById(home?m.a:m.h)||{name:"?"};
     const mine=home?m.hg:m.ag, theirs=home?m.ag:m.hg;
     const col=mine>theirs?"var(--ok)":mine<theirs?"var(--bad)":"var(--warn)";
     html+='<div class="evt"><span class="m">'+(home?"ΕΝΤ":"ΕΚΤ")+'</span><span style="flex:1">'+opp.name+'</span><b style="color:'+col+'">'+mine+"-"+theirs+'</b></div>';
   });
-  html+='</div>';
-  return html;
+  return html+'</div>';
 }
-function posClass(v){
-  if(v>=15) return "top"; if(v>=12) return "hi"; if(v>=9) return "mid"; return "lo";
-}
+function posClass(v){ if(v>=15) return "top"; if(v>=12) return "hi"; if(v>=9) return "mid"; return "lo" }
 function tabSquad(){
   const c=myClub();
-  let html='<div class="card"><div class="spread"><h3 style="margin:0">'+T("firstTeam")+'</h3><span class="pill">'+c.players.length+'</span></div>'+
-  '<div class="squad" style="margin-top:8px">';
-  c.players.forEach(function(p){
+  return '<div class="card"><div class="spread"><h3 style="margin:0">'+T("firstTeam")+'</h3><span class="pill">'+c.players.length+'</span></div>'+
+  '<div class="squad" style="margin-top:8px">'+c.players.map(function(p){
     const dot=p.cond>=90?"":p.cond>=75?"y":"r";
-    html+='<button class="pl" data-a="player" data-id="'+p.id+'"><span class="pos '+(POSGROUP[p.pos]||"MC")+'">'+p.pos+'</span>'+
+    return '<button class="pl" data-a="player" data-id="'+p.id+'"><span class="pos '+(POSGROUP[p.pos]||"MC")+'">'+p.pos+'</span>'+
     '<span class="dot '+dot+'"></span><span class="nm">'+shortName(p.n)+'</span>'+
-    '<span class="role">'+p.role+'</span><span class="num">'+p.num+'</span></button>';
-  });
-  html+='</div></div>';
-  return html;
+    '<span class="role">'+p.role+'</span><span class="num">'+p.num+'</span></button>'}).join('')+
+  '</div></div>';
 }
 function tableHTML(rows){
-  let h='<table class="tbl"><tr><th class="l">'+T("pos")+'</th><th class="l">'+T("team")+'</th><th>'+T("played")+'</th><th>'+T("won")+'</th><th>'+T("drawn")+'</th><th>'+T("lost")+'</th><th>'+T("gf")+'</th><th>'+T("ga")+'</th><th>'+T("points")+'</th></tr>';
+  let h='<table class="tbl"><tr><th class="l">#</th><th class="l">'+T("team")+'</th><th>'+T("played")+'</th><th>'+T("won")+'</th><th>'+T("drawn")+'</th><th>'+T("lost")+'</th><th>'+T("gf")+'</th><th>'+T("ga")+'</th><th>'+T("points")+'</th></tr>';
   rows.forEach(function(r,i){
-    const c=S.league.clubs.filter(function(x){return x.id===r.id})[0]||{name:r.id};
+    const c=clubById(r.id)||{name:r.id};
     h+='<tr class="'+(r.id===S.clubId?"me":"")+'"><td class="l">'+(i+1)+'</td><td class="l">'+c.name+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td><b>'+r.pts+'</b></td></tr>';
   });
   return h+'</table>';
 }
 function tabTable(){return '<div class="card"><h3>'+S.league.name+'</h3>'+tableHTML(sortedTable(S.league))+'</div>'}
-function tabFixtures(){
-  const L=S.league; let html='<div class="card"><h3>'+T("fixtures")+'</h3>';
-  for(let i=0;i<Math.min(L.round+3,L.fixtures.length);i++){
-    const rd=L.fixtures[i]; const res=L.results.filter(function(m){return m.round===i});
-    html+='<div class="muted" style="margin:12px 0 6px">'+(i+1)+' · '+fmtDate(dateOfRound(i))+'</div>';
-    rd.forEach(function(f){
-      const h=L.clubs.filter(function(x){return x.id===f.h})[0]||{name:f.h};
-      const a=L.clubs.filter(function(x){return x.id===f.a})[0]||{name:f.a};
-      const r=res.filter(function(m){return m.h===f.h&&m.a===f.a})[0];
-      const mine=f.h===S.clubId||f.a===S.clubId;
-      html+='<div class="evt" style="'+(mine?"color:#e9edf7":'color:#8b96ad')+'"><span class="m">'+(r?r.hg+"-"+r.ag:"–")+'</span>'+
-      '<span style="flex:1">'+h.name+' – '+a.name+'</span>'+(mine?'<span class="pill">'+T("club")+'</span>':'')+'</div>';
-    });
-  }
-  return html+'</div>';
+function tabTactics(){
+  const t=S.career.tactics;
+  return '<div class="card"><h3>'+T("formation")+'</h3><div class="tabs">'+
+  ["4-4-2","4-3-3","3-5-2","4-2-3-1","5-3-2"].map(function(f){return '<button class="tab'+(t.formation===f?" on":"")+'" data-a="form" data-f="'+f+'">'+f+'</button>'}).join('')+'</div></div>'+
+  '<div class="card"><h3>'+T("mentality")+'</h3><div class="tabs">'+
+  [["defensive","defensive"],["balanced","balanced"],["attacking","attacking"]].map(function(m){
+    return '<button class="tab'+(t.mentality===m[0]?" on":"")+'" data-a="ment" data-m="'+m[0]+'">'+T(m[1])+'</button>'}).join('')+'</div></div>'+
+  '<div class="note">Η νοοτροπία επηρεάζει επίθεση και άμυνα στον κινητήρα αγώνα.</div>';
 }
-function tabInbox(){
-  const c=myClub();
-  const msgs=[
-    ["Διοίκηση",c.name+" · Στόχος σεζόν","Η διοίκηση περιμένει θέση στην πρώτη εξάδα. Ο προϋπολογισμός μεταγραφών εγκρίθηκε."],
-    ["Τύπος","Πρεμιέρα πρωταθλήματος","Η σεζόν ξεκινά. Ο κόσμος περιμένει νίκη στην πρώτη αγωνιστική."],
-    ["Σκάουτινγκ","Αναφορά παρακολούθησης","Τρεις παίκτες της κατηγορίας ξεχώρισαν. Λεπτομέρειες στη λίστα μεταγραφών."]
-  ];
-  return msgs.map(function(m){
-    return '<div class="card"><div class="spread"><h3 style="margin:0">'+m[0]+'</h3><span class="muted">σήμερα</span></div>'+
-    '<div style="font-weight:700;margin:6px 0 4px">'+m[1]+'</div><div class="muted" style="line-height:1.5">'+m[2]+'</div></div>'}).join('');
+function tabTraining(){
+  const f=S.career.training;
+  return '<div class="card"><h3>'+T("training")+'</h3><div class="tabs">'+
+  [["attack","attack"],["defence","defence"],["fitness","fitness"]].map(function(x){
+    return '<button class="tab'+(f===x[0]?" on":"")+'" data-a="train" data-f="'+x[0]+'">'+T(x[1])+'</button>'}).join('')+'</div>'+
+  '<div class="note">Κάθε εβδομάδα βελτιώνεται μια ομάδα παικτών στο χαρακτηριστικό της εστίασης.</div></div>';
 }
-function tabTransfers(){
-  const L=S.league;
-  const all=[];L.clubs.forEach(function(c){c.players.forEach(function(p){all.push({p:p,c:c})})});
-  all.sort(function(a,b){return b.p.value-a.p.value});
-  return '<div class="card"><h3>'+T("transfers")+' · Top 10</h3>'+all.slice(0,10).map(function(x){
+function tabMarket(){
+  const c=S.career; const list=marketList(c.budget*1.4);
+  return '<div class="card"><div class="spread"><h3 style="margin:0">'+T("market")+'</h3><span class="pill">'+money(c.budget)+'</span></div>'+
+  (list.length?'':'<div class="muted">'+T("noMoney")+'</div>')+
+  list.slice(0,14).map(function(x){
     return '<div class="evt"><span class="pos '+(POSGROUP[x.p.pos]||"MC")+'" style="width:34px;flex:0 0 34px">'+x.p.pos+'</span>'+
-    '<span style="flex:1">'+x.p.n+'<br><span class="muted">'+x.c.name+'</span></span><b>'+money(x.p.value)+'</b></div>'}).join('')+'</div>';
+    '<span style="flex:1">'+x.p.n+'<br><span class="muted">'+x.club.name+' · '+x.p.age+'</span></span>'+
+    '<button class="pill" data-a="buyp" data-id="'+x.p.id+'" style="color:#a181ff">'+money(x.fee)+'</button></div>'}).join('')+'</div>';
 }
-function tabFinances(){
-  const c=myClub(); let wages=0;c.players.forEach(function(p){wages+=p.wage});
+function tabMe(){
+  const p=myPlayer(); if(!p) return '<div class="card">'+T("noData")+'</div>';
+  const c=S.career;
+  return '<div class="card"><div class="spread"><h3 style="margin:0">'+p.n+'</h3><span class="pill">'+p.pos+' · '+p.age+'</span></div>'+
+  '<div class="pstats" style="margin-top:10px"><div><b>'+p.ab+'</b><span>Rating</span></div>'+
+  '<div><b>'+p.apps+'</b><span>'+T("apps")+'</span></div><div><b>'+p.goals+'</b><span>'+T("goals")+'</span></div>'+
+  '<div><b>'+(p.rating?p.rating.toFixed(2):"–")+'</b><span>'+T("avRating")+'</span></div></div>'+
+  '<div style="margin-top:10px"><div class="arow"><span class="an">'+T("energy")+'</span><span class="bar"><i style="width:'+c.energy+'%"></i></span><span class="av mid">'+Math.round(c.energy)+'</span></div></div>'+
+  (c.promoted?'<div class="note">Πρώτη ομάδα · συμβόλαιο '+p.contract+'</div>':'<div class="note">Ακαδημία · '+(c.youth?c.youth.apps:0)+' αγώνες · '+(c.youth?c.youth.goals:0)+' γκολ · μ.ό. '+(c.youth&&c.youth.apps?(c.youth.sum/c.youth.apps).toFixed(2):"–")+' · δυναμικό '+(p.pot||"–")+'</div>')+
+  '<div class="row" style="margin-top:10px"><button class="btn" data-a="ptrain" style="flex:1">'+T("train")+'</button>'+
+  '<button class="btn" data-a="prest" style="flex:1">'+T("rest")+'</button></div></div>';
+}
+function tabMoney(){
+  const c=S.career,cb=myClub(); let wages=0;cb.players.forEach(function(p){wages+=p.wage});
   return '<div class="card"><h3>'+T("finances")+'</h3>'+
-  '<div class="field"><label>'+T("balance")+'</label><b>'+money(c.rating*1200000)+'</b></div>'+
-  '<div class="field"><label>'+T("wageBudget")+'</label><b>'+money(wages*52)+' / '+(T("season").toLowerCase())+'</b></div>'+
-  '<div class="field"><label>'+T("stadium")+'</label><b>'+c.stadium+'</b></div>'+
-  '<div class="field"><label>'+T("capacity")+'</label><b>'+c.capacity.toLocaleString("en-US")+'</b></div></div>';
+  '<div class="field"><label>'+T("balance")+'</label><b>'+money(c.money)+'</b></div>'+
+  '<div class="field"><label>'+T("wageBudget")+'</label><b>'+money(wages*52)+'</b></div>'+
+  '<div class="field"><label>'+T("income")+'</label><b>'+money(c.stadiumLvl*2200000)+'</b></div>'+
+  '<div class="field"><label>'+T("matchday")+'</label><b>'+money(c.stadiumLvl*900000)+'</b></div></div>'+
+  '<div class="card"><h3>'+T("sponsor")+'</h3>'+
+  (c.sponsor?'<div class="spread"><span>'+c.sponsor+'</span><span class="pill">'+money(c.sponsorValue)+'</span></div>':
+  '<button class="btn primary" data-a="sponsor">'+T("offers")+'</button>')+'</div>';
+}
+function tabStaff(){
+  const c=S.career;
+  const coaches=[["Μ. Ρόσα",0.97,900000],["Α. Βέγα",1.02,2000000],["Σ. Κόβατς",1.07,4000000],["Τ. Λίντμπεργκ",1.12,7000000]];
+  return '<div class="card"><h3>'+T("coachRole")+'</h3><div class="muted">'+T("reputation")+': '+Math.round(c.coachQ*100)+'%</div></div>'+
+  '<div class="card"><h3>'+T("hireCoach")+'</h3>'+coaches.map(function(x){
+    return '<div class="evt"><span style="flex:1">'+x[0]+'<br><span class="muted">'+T("reputation")+' '+Math.round(x[1]*100)+'%</span></span>'+
+    '<button class="pill" data-a="hirec" data-q="'+x[1]+'" data-c="'+x[2]+'">'+money(x[2])+'</button></div>'}).join('')+
+  '<button class="btn ghost" data-a="firec" style="margin-top:10px">'+T("fireCoach")+'</button></div>';
+}
+function tabStadium(){
+  const c=S.career,cb=myClub(); const cap=cb.capacity+(c.stadiumLvl-1)*6000;
+  return '<div class="card"><h3>'+T("stadium")+'</h3>'+
+  '<div class="field"><label>'+T("capacity")+'</label><b>'+cap.toLocaleString("en-US")+'</b></div>'+
+  '<div class="field"><label>Level</label><b>'+c.stadiumLvl+'</b></div></div>'+
+  '<div class="card"><button class="btn primary" data-a="upstad">'+T("upgrade")+' · '+money(8000000)+'</button></div>';
+}
+function tabWhistle(){
+  const c=S.career;
+  if(!c.refCases){
+    return '<div class="card"><h3>'+T("whistle")+'</h3><div class="muted">'+T("refDecision")+'</div>'+
+    '<button class="btn primary" data-a="refstart" style="margin-top:12px">Start</button></div>';
+  }
+  const cs=c.refCases, i=c.refIdx||0;
+  if(i>=cs.length){
+    return '<div class="card"><h3>'+T("correct")+': '+c.refSessionOk+'/'+cs.length+'</h3>'+
+    '<div class="muted">'+T("reputation")+': '+c.rep+'</div>'+
+    '<button class="btn primary" data-a="refreset" style="margin-top:12px">OK</button></div>';
+  }
+  const sc=cs[i];
+  return '<div class="card"><h3>'+(i+1)+'/'+cs.length+'</h3><div style="line-height:1.5">'+sc.q+'</div>'+
+  '<div class="list" style="margin-top:12px">'+sc.opts.map(function(o,j){
+    return '<button class="item" data-a="refans" data-i="'+j+'"><div class="nm"><b>'+o+'</b></div></button>'}).join('')+'</div></div>';
+}
+function tabRefStats(){
+  const c=S.career;
+  return '<div class="card"><h3>'+T("reputation")+'</h3><div class="score"><div class="n">'+c.rep+'</div></div>'+
+  '<div class="field"><label>'+T("matches")+'</label><b>'+c.refGames+'</b></div>'+
+  '<div class="field"><label>'+T("correct")+'</label><b>'+c.refCorrect+'</b></div></div>';
+}
+function tabSearch(){
+  const c=S.career; const L=S.league;
+  const all=[];L.clubs.forEach(function(cl){if(cl.id!==S.clubId)cl.players.forEach(function(p){all.push({p:p,cl:cl})})});
+  all.sort(function(a,b){return b.p.ab-a.p.ab});
+  const pos=S.scoutPos||"ALL";
+  const list=all.filter(function(x){return pos==="ALL"||x.p.pos===pos}).slice(0,18);
+  return '<div class="card"><h3>'+T("search")+'</h3><div class="tabs">'+
+  ["ALL","GK","DC","MC","AM","FC"].map(function(p){return '<button class="tab'+(pos===p?" on":"")+'" data-a="spos" data-p="'+p+'">'+p+'</button>'}).join('')+'</div>'+
+  '<div class="muted" style="margin-top:8px">'+T("watchCost")+': '+money(150000)+' · Budget '+money(c.scoutBudget)+'</div></div>'+
+  '<div class="card">'+list.map(function(x){
+    return '<div class="evt"><span class="pos '+(POSGROUP[x.p.pos]||"MC")+'" style="width:34px;flex:0 0 34px">'+x.p.pos+'</span>'+
+    '<span style="flex:1">'+x.p.n+'<br><span class="muted">'+x.cl.name+' · '+x.p.age+' · '+x.p.ab+'</span></span>'+
+    '<button class="pill" data-a="watchp" data-id="'+x.p.id+'">'+T("watch")+'</button></div>'}).join('')+'</div>';
+}
+function tabReports(){
+  const c=S.career;
+  if(!c.reports.length) return '<div class="card"><h3>'+T("reports")+'</h3><div class="muted">'+T("noData")+'</div></div>';
+  return '<div class="card"><h3>'+T("scoutReport")+'</h3>'+c.reports.map(function(r){
+    return '<div class="evt"><span class="pos '+(POSGROUP[r.pos]||"MC")+'" style="width:34px;flex:0 0 34px">'+r.pos+'</span>'+
+    '<span style="flex:1">'+r.name+'<br><span class="muted">'+r.club+' · '+r.age+' · '+r.ab+' · '+'★'.repeat(r.stars)+'</span></span>'+
+    '<span class="pill">'+(r.rec==="sign"?"✔":r.rec==="consider"?"?":"✖")+'</span></div>'}).join('')+'</div>';
+}
+function tabShortlist(){
+  const c=S.career;
+  if(!c.shortlist.length) return '<div class="card"><h3>'+T("shortlist")+'</h3><div class="muted">'+T("noData")+'</div></div>';
+  return '<div class="card"><h3>'+T("shortlist")+'</h3>'+c.shortlist.map(function(r){
+    return '<div class="evt"><span style="flex:1">'+r.name+'<br><span class="muted">'+r.club+' · '+r.pos+'</span></span><b>'+r.ab+'</b></div>'}).join('')+'</div>';
 }
 
-/* ---------- player profile ---------- */
+/* ---------- profile / settings / engine glue ---------- */
 function attrRow(label,val,bar){
   const cls=posClass(val);
   let h='<div class="arow"><span class="an">'+label+'</span>';
@@ -1006,103 +1403,180 @@ function viewPlayer(){
     [["Finishing",p.at.Finishing],["Passing",p.at.Passing],["Tackling",p.at.Tackling],["Dribbling",p.at.Dribbling],["Crossing",p.at.Crossing],["Marking",p.at.Marking],["Technique",p.at.Technique]];
   const mid=[["Aggression",p.at.Aggression],["Creativity",p.at.Creativity],["Decisions",p.at.Decisions],["Leadership",p.at.Leadership],["Throwing",p.at.Throwing],["Positioning",p.at.Positioning],["Teamwork",p.at.Teamwork]];
   const right=[["Pace",p.at.Pace],["Stamina",p.at.Stamina],["Strength",p.at.Strength]];
-  let html='<div class="screen"><div class="top"><button class="iconbtn" data-a="backgame">'+IC.back+'</button>'+crest(34)+
-  '<div class="ttl"><b>'+p.num+". "+p.n+'</b><i>'+T("profile")+'</i></div>'+
-  '<button class="cont" data-a="backgame">'+T("back")+'</button></div><div class="body scroll">';
-  html+='<div class="phead"><div class="photo"><div class="big">'+p.num+'</div><div class="pn">'+p.n.split(" ").slice(-1)[0].toUpperCase()+'</div>'+
-  '<div class="pp">'+p.pos+'</div><div class="pc">'+c.name+'</div></div>'+
-  '<div class="pstats">'+
-  '<div><b>'+p.age+' '+T("years")+'</b><span>'+T("age")+'</span></div>'+
-  '<div><b>'+money(p.value)+'</b><span>'+T("value")+'</span></div>'+
-  '<div><b>'+money(p.wage)+'</b><span>'+T("wage")+' / εβδ.</span></div>'+
-  '<div><b>'+p.contract+'</b><span>'+T("contract")+'</span></div>'+
-  '<div><b>'+(POOLCOUNTRY[c.id]||S.league.country)+'</b><span>'+T("nat")+'</span></div>'+
-  '<div><b>'+p.ab+'</b><span>'+T("attributes")+'</span></div>'+
-  '<div><b>'+(p.key?T("keyPlayer"):T("firstTeam"))+'</b><span>'+T("position")+': '+p.role+'</span></div>'+
-  '</div></div>';
-  html+='<div class="card"><div class="spread"><h3 style="margin:0">'+p.role+'</h3><span class="pill">'+(gk?"Goalkeeper":p.pos)+'</span></div>'+
+  let html='<div class="screen"><div class="top"><button class="iconbtn" data-a="backgame">'+IC.back+'</button>'+crestOf(c,34)+
+  '<div class="ttl"><b>'+p.num+". "+p.n+'</b><i>'+T("profile")+'</i></div><button class="cont" data-a="backgame">'+T("back")+'</button></div><div class="body scroll">'+
+  '<div class="phead"><div class="photo"><div class="big">'+p.num+'</div><div class="pn">'+p.n.split(" ").slice(-1)[0].toUpperCase()+'</div>'+
+  '<div class="pp">'+p.pos+'</div><div class="pc">'+c.name+'</div></div><div class="pstats">'+
+  '<div><b>'+p.age+'</b><span>'+T("age")+'</span></div><div><b>'+money(p.value)+'</b><span>'+T("value")+'</span></div>'+
+  '<div><b>'+money(p.wage)+'</b><span>'+T("wage")+'</span></div><div><b>'+p.contract+'</b><span>'+T("contract")+'</span></div>'+
+  '<div><b>'+S.league.country+'</b><span>'+T("nat")+'</span></div><div><b>'+p.ab+'</b><span>Rating</span></div>'+
+  '<div><b>'+p.role+'</b><span>'+T("position")+'</span></div><div><b>'+(p.key?T("keyPlayer"):T("firstTeam"))+'</b><span>Status</span></div>'+
+  '</div></div>'+
+  '<div class="card"><div class="spread"><h3 style="margin:0">'+p.role+'</h3><span class="pill">'+(gk?"Goalkeeper":p.pos)+'</span></div>'+
   '<div class="attrs" style="margin-top:12px">'+
   '<div class="acol">'+left.map(function(a){return attrRow(a[0],a[1],true)}).join('')+'</div>'+
   '<div class="acol">'+mid.map(function(a){return attrRow(a[0],a[1],true)}).join('')+'</div>'+
   '<div class="acol">'+right.map(function(a){return attrRow(a[0],a[1],true)}).join('')+
   '<div class="arow"><span class="an">'+T("condition")+'</span><span class="av top">'+p.cond+'</span></div>'+
-  '<div class="arow"><span class="an">'+T("morale")+'</span><span style="text-align:right;font-weight:700">'+p.morale+'</span></div>'+
+  '<div class="arow"><span class="an">'+T("morale")+'</span><span style="font-weight:700">'+p.morale+'</span></div>'+
   '<div class="arow"><span class="an">'+T("form")+'</span><span class="av mid">'+p.form+'</span></div>'+
   '<div class="arow"><span class="an">'+T("avRating")+'</span><span class="av '+(p.rating?posClass(p.rating*2):"lo")+'">'+(p.rating?p.rating.toFixed(2):"–")+'</span></div>'+
-  '</div></div></div>';
-  html+='<div class="card"><h3>'+T("apps")+' / '+T("goals")+'</h3><div class="row"><div style="flex:1"><b style="font-size:20px">'+p.apps+'</b> <span class="muted">'+T("apps")+'</span></div>'+
+  '</div></div></div>'+
+  '<div class="card"><div class="row"><div style="flex:1"><b style="font-size:20px">'+p.apps+'</b> <span class="muted">'+T("apps")+'</span></div>'+
   '<div style="flex:1"><b style="font-size:20px">'+p.goals+'</b> <span class="muted">'+T("goals")+'</span></div></div></div>';
   return html+'</div></div>';
 }
-const POOLCOUNTRY={};
-
-/* ---------- settings ---------- */
 function tabSettings(){
+  const showRetire=S.career&&S.career.role==="player"&&myPlayer()&&myPlayer().age>=33;
   return '<div class="card"><h3>'+T("settings")+'</h3>'+
   '<div class="field"><label>'+T("language")+'</label><select data-set="lang">'+
-  Object.keys(I18N).map(function(k){return '<option value="'+k+'"'+(S.lang===k?" selected":"")+'>'+({el:"Ελληνικά",en:"English",de:"Deutsch",fr:"Français",es:"Español",it:"Italiano",pt:"Português",sq:"Shqip",tr:"Türkçe"}[k]||k)+'</option>'}).join('')+
-  '</select></div>'+
+  Object.keys(I18N).map(function(k){return '<option value="'+k+'"'+(S.lang===k?" selected":"")+'>'+({el:"Ελληνικά",en:"English",de:"Deutsch",fr:"Français",es:"Español",it:"Italiano",pt:"Português",sq:"Shqip",tr:"Türkçe"}[k]||k)+'</option>'}).join('')+'</select></div>'+
   '<div class="field"><label>'+T("currency")+'</label><select data-set="cur">'+
-  CURRENCIES.map(function(c){return '<option value="'+c[0]+'"'+(S.cur===c[0]?" selected":"")+'>'+c[0]+' · '+c[1]+'</option>'}).join('')+
-  '</select></div>'+
+  CURRENCIES.map(function(c){return '<option value="'+c[0]+'"'+(S.cur===c[0]?" selected":"")+'>'+c[0]+' · '+c[1]+'</option>'}).join('')+'</select></div>'+
   '<div class="field"><label>'+T("music")+'</label><div class="sw '+(S.music?"on":"")+'" data-a="music"><i></i></div></div>'+
   '<div class="field"><label>'+T("volume")+'</label><input type="range" min="0" max="1" step="0.05" value="'+S.mVol+'" data-set="mVol"></div>'+
   '<div class="field"><label>'+T("sound")+'</label><div class="sw '+(S.sfx?"on":"")+'" data-a="sfx"><i></i></div></div>'+
-  '<div class="field"><label>'+T("volume")+'</label><input type="range" min="0" max="1" step="0.05" value="'+S.sVol+'" data-set="sVol"></div>'+
   '</div><div class="note">'+T("currencyNote")+' · '+T("langNote")+'</div>'+
-  '<div class="card" style="margin-top:12px"><button class="btn ghost" data-a="restart">'+T("newCareer")+'</button></div>';
+  (showRetire?'<div class="card"><button class="btn" data-a="retire">'+T("endCareer")+'</button></div>':'')+
+  '<div class="card"><button class="btn ghost" data-a="restart">'+T("newCareer")+'</button></div>';
 }
 function viewSettings(){
   return '<div class="screen"><div class="top"><button class="iconbtn" data-a="home">'+IC.back+'</button>'+
   '<div class="ttl"><b>'+T("settings")+'</b><i>'+T("app")+'</i></div></div><div class="body scroll">'+tabSettings()+'</div></div>';
 }
-
+/* ---------- strength hooks ---------- */
+const _teamStrength=teamStrength;
+teamStrength=function(club){
+  let s=_teamStrength(club);
+  if(S.career&&club&&club.id===S.clubId){
+    if(S.career.role==="president") s*=S.career.coachQ;
+    if(S.career.role==="coach"){ const m=tacticsMod(); s*=1+((m.att-1)*0.5+(m.def-1)*0.5); }
+  }
+  return s;
+};
+/* ---------- week ---------- */
+function updateMe(){
+  const p=myPlayer(),c=S.career,club=myClub(); if(!p||!club) return null;
+  const sorted=club.players.slice().sort(function(a,b){return b.ab-a.ab});
+  const idx=sorted.findIndex(function(x){return x.id===p.id});
+  if(idx<11||(idx<14&&Math.random()<0.5)){
+    p.apps++;
+    const base=5.6+(p.ab-45)*0.055+Math.random()*1.3;
+    p.rating=p.rating?((p.rating*(p.apps-1)+base)/p.apps):base;
+    if(Math.random()<0.16)p.goals++;
+    if(Math.random()<0.4)p.ab=Math.min(95,p.ab+1);
+    c.energy=Math.max(15,c.energy-12);
+    p.form=clamp(p.form+1,1,10);
+    return base;
+  }
+  return null;
+}
+function advanceWeek(){
+  const c=S.career; if(!c) return;
+  if(c.role==="referee"||c.role==="scout"){ c.week++; return }
+  const out=playRound();
+  if(!out){ return }
+  if(c.role==="coach"){ doTraining() }
+  if(c.role==="player"){ updateMe() }
+  if(c.role==="president"){
+    const cb=myClub();
+    c.money+=Math.round(cb.rating*40000*c.stadiumLvl);
+    if(c.sponsorValue) c.money+=Math.round(c.sponsorValue/20);
+  }
+  c.week++;
+}
+function newSeason(){
+  const L=S.league,c=S.career;
+  L.season++;L.round=0;L.results=[];L.fixtures=makeFixtures(L.clubs);
+  L.clubs.forEach(function(cl){cl.players.forEach(function(p){p.age++;p.goals=0;p.apps=0;p.rating=0;
+    const d=p.age>30?-1:p.age<24?1:0;
+    p.ab=clamp(p.ab+d+(Math.random()<0.4?1:0),35,95);
+    p.value=valueOf(p.ab,p.age)})});
+  if(c.role==="player"&&c.me){c.me.age++;c.energy=100}
+  render();
+}
 /* ---------- events ---------- */
 function afterChange(){savePrefs();render()}
 document.addEventListener("click",function(e){
   const b=e.target.closest?e.target.closest("[data-a]"):null; if(!b) return;
   const a=b.getAttribute("data-a");
-  if(b.classList.contains("sw")){} else audioClick();
-  if(a==="home"){S.screen="splash";S.league=null;render();return}
+  if(!b.classList.contains("sw")) audioClick();
+  const c=S.career;
+  if(a==="home"){S.screen="splash";S.league=null;S.career=null;render();return}
   if(a==="role"){S.screen="role";render();return}
   if(a==="settings"){S.screen="settings";render();return}
-  if(a==="pickrole"){
-    if(b.getAttribute("data-r")==="coach"){S.role="coach";S.screen="continent";render()}
-    else toast(T("comingSoon")+" · "+T(b.getAttribute("data-r")));
-    return}
+  if(a==="pickrole"){S.role=b.getAttribute("data-r");S.screen="continent";render();return}
   if(a==="back"){const to=b.getAttribute("data-to");
-    S.screen=to==="newgame"?"role":to==="continent"?"continent":to==="country"?"country":"comp";
-    if(to==="comp")S.screen="comp";
-    render();return}
+    S.screen=to==="role"?"role":to==="continent"?"continent":to==="country"?"country":"comp";render();return}
   if(a==="cont"){S.cont=b.getAttribute("data-id");S.screen="country";render();return}
   if(a==="country"){S.ctry=b.getAttribute("data-cc");S.screen="comp";render();return}
   if(a==="comp"){S.compId=parseInt(b.getAttribute("data-i"),10)||0;S.screen="club";render();return}
   if(a==="club"){
     const p=countryOf(S.ctry); const comps=(p.comps&&p.comps.length)?p.comps:[{n:T("division")+" 1"}];
     S.league=buildLeague(p,comps[S.compId||0]); S.clubId=b.getAttribute("data-id");
-    S.screen="game";S.tab="home";render();toast(S.league.name+" · "+myClub().name);return}
+    if(S.role==="player"){S.screen="createPlayer";render();return}
+    S.career=newCareer(S.role,myClub());
+    if(S.role==="coach") S.career.objectives="Τερμάτισε στην πρώτη εξάδα. Πρόκριση στο κύπελλο.";
+    S.energy=100;
+    S.screen="game";S.tab="home";render();toast(myClub().name);return}
+  if(a==="setpos"){S.newPos=b.getAttribute("data-p");S.screen="createPlayer";render();return}
+  if(a==="startPlayer"){
+    const nm=document.getElementById("pname");
+    S.career=newCareer("player",myClub());
+    S.career.me=makeMePlayer(myClub(),nm&&nm.value?nm.value:"Νέος Παίκτης",S.newPos||"FC");
+    S.career.energy=100;
+    S.screen="game";S.tab="home";render();toast(S.career.me.n);return}
   if(a==="tab"){S.tab=b.getAttribute("data-t");render();return}
   if(a==="player"){S.selPlayer=b.getAttribute("data-id");S.screen="player";render();return}
-  if(a==="backgame"){S.screen="game";S.tab="squad";render();return}
-  if(a==="world"){S.screen="continent";render();return}
+  if(a==="backgame"){S.screen="game";render();return}
   if(a==="continue"){
-    const out=playRound();
-    if(!out){toast(T("noData"));return}
-    const m=out.mine;
-    if(m){toast((m.h===S.clubId?"":m.hg+"-"+m.ag).toString());render()}
-    else{render()}
-    return}
+    if(S.league&&S.league.round>=S.league.fixtures.length){newSeason();return}
+    advanceWeek();render();return}
+  if(a==="form"){c.tactics.formation=b.getAttribute("data-f");render();return}
+  if(a==="ment"){c.tactics.mentality=b.getAttribute("data-m");render();return}
+  if(a==="train"){c.training=b.getAttribute("data-f");render();return}
+  if(a==="buyp"){ if(buyPlayer(b.getAttribute("data-id"))) toast(T("signed")); else toast(T("noMoney")); render();return}
+  if(a==="ptrain"){
+    const p=myPlayer(); if(p){const k=p.pos==="FC"?"Finishing":"Passing";if(p.at[k]<20)p.at[k]+=1;if(Math.random()<0.5)p.ab=Math.min(95,p.ab+1);c.energy=Math.max(10,c.energy-18)}
+    render();return}
+  if(a==="prest"){c.energy=Math.min(100,c.energy+30);render();return}
+  if(a==="sponsor"){c.sponsor="Περιφερειακή τράπεζα";c.sponsorValue=Math.round(3000000*Math.random()+2000000);c.money+=c.sponsorValue;render();return}
+  if(a==="hirec"){
+    const q=parseFloat(b.getAttribute("data-q")),cost=parseInt(b.getAttribute("data-c"),10);
+    if(c.money>=cost){c.money-=cost;c.coachQ=q;toast(T("hireCoach"))}else toast(T("noMoney"));render();return}
+  if(a==="firec"){c.coachQ=1;render();return}
+  if(a==="upstad"){if(c.money>=8000000){c.money-=8000000;c.stadiumLvl++}else toast(T("noMoney"));render();return}
+  if(a==="refstart"){c.refCases=refMatch();c.refIdx=0;c.refSessionOk=0;render();return}
+  if(a==="refans"){
+    const i=parseInt(b.getAttribute("data-i"),10); const sc=c.refCases[c.refIdx];
+    const ok=i===sc.ok; if(ok)c.refSessionOk++; refAnswer(c.refIdx,ok);
+    c.lastWhy=sc.why; c.refIdx++; render();return}
+  if(a==="refreset"){c.refCases=null;render();return}
+  if(a==="spos"){S.scoutPos=b.getAttribute("data-p");render();return}
+  if(a==="watchp"){
+    if(c.scoutBudget<150000){toast(T("noMoney"));return}
+    const pid=b.getAttribute("data-id"); let pl=null,own=null;
+    S.league.clubs.forEach(function(cl){cl.players.forEach(function(p){if(p.id===pid){pl=p;own=cl}})});
+    if(pl){c.scoutBudget-=150000;const rep=scoutReportFor(pl,own);c.reports.push(rep);
+      if(rep.rec!=="avoid")c.shortlist.push(rep);toast(T("report")+": "+rep.name)}
+    render();return}
+  if(a==="retire"){S.screen="retire";render();return}
+  if(a==="nextrole"){
+    const r=b.getAttribute("data-r");
+    const club=myClub();
+    S.career=newCareer(r,club);
+    if(r==="coach")S.career.coachQ=1.05;
+    S.role=r;S.screen="game";S.tab="home";render();return}
   if(a==="music"){S.music=!S.music;savePrefs();syncMusic();render();return}
   if(a==="sfx"){S.sfx=!S.sfx;savePrefs();audioClick();render();return}
-  if(a==="restart"){S.league=null;S.screen="splash";S.tab="home";render();return}
+  if(a==="restart"){S.league=null;S.career=null;S.screen="splash";render();return}
 });
 document.addEventListener("change",function(e){
   const t=e.target; if(!t||!t.getAttribute) return;
   const k=t.getAttribute("data-set"); if(!k) return;
-  if(k==="lang"){S.lang=t.value}
-  else if(k==="cur"){S.cur=t.value}
+  if(k==="lang")S.lang=t.value; else if(k==="cur")S.cur=t.value;
   else if(k==="mVol"){S.mVol=parseFloat(t.value);if(A.el)A.el.volume=S.mVol}
-  else if(k==="sVol"){S.sVol=parseFloat(t.value)}
+  else if(k==="sVol")S.sVol=parseFloat(t.value);
   afterChange();
 });
 document.addEventListener("input",function(e){
@@ -1117,12 +1591,7 @@ loadPrefs();
 render();
 try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)A.ctx=new AC()}catch(e){}
 ["pointerdown","keydown"].forEach(function(ev){window.addEventListener(ev,function(){try{if(A.ctx&&A.ctx.resume)A.ctx.resume()}catch(e){}})});
-["pointerdown","keydown"].forEach(function(ev){
-  window.addEventListener(ev,function once(){
-    syncMusic();
-    window.removeEventListener(ev,once);
-  });
-});
+["pointerdown","keydown"].forEach(function(ev){window.addEventListener(ev,function once(){syncMusic();window.removeEventListener(ev,once)})});
 
 </script>
 </body>
