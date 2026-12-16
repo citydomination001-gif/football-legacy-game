@@ -270,7 +270,8 @@ html,body{background:#05060F}
 padding:9px 15px;box-shadow:0 4px 14px rgba(90,60,230,.45);text-transform:uppercase}
 .cont:active{transform:scale(.97)}
 .rail{width:56px;flex:0 0 56px;background:#080A19;border-right:1px solid #1B2142;padding:10px 0;gap:2px}
-.rail button{width:40px;height:40px;border-radius:9px;color:#6E789E;transition:background .12s,color .12s}
+.rail button{width:40px;height:40px;border-radius:9px;color:#6E789E;transition:background .12s,color .12s;overflow:hidden}
+.rail button span{display:none!important}
 .rail button.on{background:linear-gradient(180deg,#2A2159,#211A47);color:#C9B8FF;box-shadow:inset 0 0 0 1px #3B2E7A}
 .rail .badge{background:#6E4BFF;box-shadow:0 0 0 2px #080A19}
 .card{background:linear-gradient(180deg,#171C3B,#12162F);border:1px solid #242B52;border-radius:10px;padding:12px;margin-bottom:9px}
@@ -344,6 +345,7 @@ padding:12px 6px;border-radius:9px;background:linear-gradient(180deg,#191E40,#12
  .rail span{display:none}
  .sqhead,.sqrow{grid-template-columns:20px 34px 1fr 34px 30px 56px;padding:0 8px}
 }
+.cont{background:linear-gradient(180deg,#7A56FF,#5A34E6)!important;color:#fff!important}
 @media(max-width:380px){
  .sqval{display:none}
  .sqhead,.sqrow{grid-template-columns:18px 33px 1fr 30px 28px}
@@ -1873,7 +1875,7 @@ function tabSquad(){
   });
   const xi=pickBestXI(c); const xiIds={}; xi.forEach(function(x){if(x.p)xiIds[x.p.id]=1});
   const condCls=function(p){const c=condColor(p);return c==="#ff5252"?"r":(c==="#ffb020"?"y":"");};
-  return '<div class="fmmhead"><div class="fmmtitle">Ομάδα<em>'+c.players.length+' παίκτες</em></div>'+
+  return '<div class="fmmhead"><div class="fmmtitle">Ομάδα<em>'+ps.length+' παίκτες</em></div>'+
   '<div class="chips">'+[["first","Α΄ ομάδα"],["res","Αναπληρωματικοί"],["youth","U19"]].map(function(g){
     return '<button class="chip'+(SQ_TEAM===g[0]?" on":"")+'" data-a="sqteam" data-f="'+g[0]+'">'+g[1]+'</button>'}).join('')+'</div>'+
   '<div class="chips">'+[["ALL","Όλοι"],["GK","ΤΣ"],["DEF","ΑΜ"],["MID","ΜΕ"],["ATT","ΕΠ"]].map(function(f){
