@@ -1696,10 +1696,14 @@ function tabInbox(){
     '<div class="muted" style="margin:6px 0">'+m.s+'</div><div style="line-height:1.5">'+m.b+'</div></div>'}).join('')+'</div>';
 }
 /* ---------- squad ---------- */
-let SQ_SORT="ab",SQ_FILTER="ALL";
+let SQ_SORT="ab",SQ_FILTER="ALL",SQ_TEAM="first";
 function tabSquad(){
   const c=myClub();
   let ps=c.players.slice();
+  const xiSet={}; pickBestXI(c).forEach(function(x){if(x.p)xiSet[x.p.id]=1});
+  if(SQ_TEAM==="res") ps=ps.filter(function(p){return !xiSet[p.id]});
+  else if(SQ_TEAM==="youth") ps=ps.filter(function(p){return p.age<=19});
+  else ps=ps.filter(function(p){return xiSet[p.id]||p.stats.apps>0||p.ab>=c.rating-8});
   if(SQ_FILTER==="GK"||SQ_FILTER==="DEF"||SQ_FILTER==="MID"||SQ_FILTER==="ATT"){
     ps=ps.filter(function(p){
       if(SQ_FILTER==="GK")return p.pos==="GK";
@@ -1718,7 +1722,9 @@ function tabSquad(){
   });
   const xi=pickBestXI(c); const xiIds={}; xi.forEach(function(x){if(x.p)xiIds[x.p.id]=1});
   return '<div class="card"><div class="spread"><h3 style="margin:0">Ομάδα</h3><span class="pill">'+c.players.length+' παίκτες</span></div>'+
-  '<div class="tabs" style="margin-top:8px">'+[["ALL","Όλοι"],["GK","ΤΣ"],["DEF","ΑΜ"],["MID","ΜΕ"],["ATT","ΕΠ"]].map(function(f){
+  '<div class="tabs" style="margin-top:8px">'+[["first","Α΄ ομάδα"],["res","Αναπληρωματικοί"],["youth","Νέοι"]].map(function(g){
+    return '<button class="tab'+(SQ_TEAM===g[0]?" on":"")+'" data-a="sqteam" data-f="'+g[0]+'">'+g[1]+'</button>'}).join('')+'</div>'+
+  '<div class="tabs" style="margin-top:6px">'+[["ALL","Όλοι"],["GK","ΤΣ"],["DEF","ΑΜ"],["MID","ΜΕ"],["ATT","ΕΠ"]].map(function(f){
     return '<button class="tab'+(SQ_FILTER===f[0]?" on":"")+'" data-a="sqfilter" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
   '<div class="card nopad"><table class="tbl squadtbl"><tr><th class="l">#</th><th class="l">Παίκτης</th><th>Θ</th><th>Ηλ</th><th>Ικαν</th><th>Δυν</th><th>Αγ</th><th>Γκ</th><th>Ασ</th><th>Βαθμ</th><th>Φυσ</th><th>Ηθικό</th><th>Συμβ</th><th>Αξία</th></tr>'+
   ps.map(function(p){
@@ -2586,6 +2592,7 @@ document.addEventListener("click",function(e){
     case "setslot": { const cl=myClub(); cl.xiOv=cl.xiOv||{}; cl.xiOv[S.slotIdx||0]=b.getAttribute("data-id");
       S.screen="game"; S.tab="tactics"; render(); break }
     case "sqfilter": SQ_FILTER=b.getAttribute("data-f"); render(); break;
+    case "sqteam": SQ_TEAM=b.getAttribute("data-f"); render(); break;
     case "player": S.selPlayer=b.getAttribute("data-id"); S.screen="player"; render(); break;
     case "backgame": S.screen="game"; render(); break;
     case "trmode": TR_MODE=b.getAttribute("data-v"); render(); break;
