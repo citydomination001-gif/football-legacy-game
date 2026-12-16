@@ -237,6 +237,13 @@ tr.rowlink{cursor:pointer}
 .cg:hover .chip,.cg:active .chip{fill:rgba(123,77,255,.9);stroke:#c8b8ff}
 .cg .lbl{fill:#eef3ff;font-weight:800;letter-spacing:.4px;text-anchor:middle;pointer-events:none}
 .maphint{font-size:11.5px;color:var(--dim);text-align:center;margin-top:8px}
+
+.clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:9px}
+.clubtile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px;border-radius:12px;
+ background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);text-align:center}
+.clubtile:active,.clubtile:hover{border-color:var(--acc);background:linear-gradient(180deg,#232c45,#161d2c)}
+.clubtile b{font-size:12px;line-height:1.25;font-weight:700}
+.clubtile .rt{font-size:11px;color:var(--dim)}
 /* ---------- landscape notice ---------- */
 #rotovl{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;padding:26px;text-align:center;background:radial-gradient(600px 300px at 50% 20%,#141c2f,#05070d 70%)}
 #rotovl.show{display:flex}
@@ -1655,9 +1662,9 @@ function viewComps(){
 function viewClubs(){
   const p=countryOf(S.ctry); if(!p) return viewComps();
   const cp=compsOf(p)[S.compId||0]; const tmp=buildLeague(p,cp);
-  return '<div class="screen">'+topBar(cp.n,"comp")+'<div class="body scroll"><div class="muted" style="margin:0 0 8px">'+p.c+' · '+cp.n+'</div><div class="list">'+
-  tmp.clubs.map(function(c){return '<button class="item" data-a="club" data-id="'+c.id+'">'+crestOf(c,38)+
-  '<div class="nm"><b>'+c.name+'</b><i>'+c.stadium+' · '+c.capacity.toLocaleString("en-US")+'</i></div><span class="pill">'+c.rating+'</span></button>'}).join('')+
+  return '<div class="screen">'+topBar(cp.n,"comp")+'<div class="body scroll"><div class="muted" style="margin:0 0 10px">'+p.c+' · '+cp.n+'</div><div class="clubgrid">'+
+  tmp.clubs.map(function(c){return '<button class="clubtile" data-a="club" data-id="'+c.id+'">'+crestOf(c,46)+
+  '<b>'+c.name+'</b><span class="rt">'+c.rating+'</span></button>'}).join('')+
   '</div></div></div>';
 }
 function viewCreatePlayer(){
@@ -1903,12 +1910,12 @@ function kickoff(){
   const opp=clubById(f.h===c.id?f.a:f.h); ensureClub(opp); ensureClub(c);
   const m=initMatch(f.h===c.id?c:opp,f.h===c.id?opp:c);
   m.leagueRound=L.round; m.userSide=f.h===c.id?"h":"a";
-  S.match=m; S.mphase="live"; S.screen="match"; render();
+  S.match=m; S.mphase="live"; S.screen="match"; S.play=true; S.speed=S.speed||2; render(); scheduleAuto();
 }
 function matchScore(m){
   const h=m.H.name,a=m.A.name;
   return '<div class="scoreboard"><div class="sbteam">'+crestOf(m.H,30)+'<b>'+h+'</b></div>'+
-  '<div class="sbscore">'+m.hg+' - '+m.ag+'<span>'+m.min+"'</span></div>"+
+  '<div class="sbscore">'+m.hg+' - '+m.ag+'<span>'+Math.min(m.min,90)+"'</span></div>"+
   '<div class="sbteam right"><b>'+a+'</b>'+crestOf(m.A,30)+'</div></div>';
 }
 function statRow(label,hv,av){
@@ -1933,10 +1940,16 @@ function viewMatch(){
       return '<button class="btn" data-a="talk" data-v="'+t[0]+'" style="flex:1">'+t[1]+'</button>'}).join('')+'</div></div>':'')+
   '<div class="card"><h3>Ροή</h3>'+evs.map(function(e){
     return '<div class="evt '+(e.t==="goal"?"goal":"")+'"><span class="m">'+e.min+"'</span><span style=\"flex:1\">"+e.txt+'</span></div>'}).join('')+'</div>'+
-  '<div class="card row">'+
-  '<button class="btn primary" data-a="tick" style="flex:2"'+(m.finished?" disabled":"")+'>'+(m.finished?"Τέλος":"Συνέχεια")+'</button>'+
+  '<div class="card">'+
+  '<div class="row" style="gap:8px">'+
+  '<button class="btn primary" data-a="'+(S.play?"pause":"play")+'" style="flex:2">'+(ht?"Ημίχρονο":(S.play?"❚❚  Παύση":"▶  Συνέχεια"))+'</button>'+
   '<button class="btn" data-a="subs" style="flex:1">Αλλαγή</button>'+
-  '<button class="btn" data-a="simtoend" style="flex:1">Ως το τέλος</button></div>'+
+  '<button class="btn" data-a="simtoend" style="flex:1">Άμεσο</button></div>'+
+  '<div class="row" style="margin-top:10px;gap:6px;align-items:center">'+
+  '<span class="muted" style="margin-right:2px">Ταχύτητα</span>'+
+  [1,2,4].map(function(s){return '<button class="tab'+((S.speed||2)===s?" on":"")+'" data-a="mspeed" data-v="'+s+'">'+s+'x</button>'}).join('')+
+  '<span class="muted" style="margin-left:auto">'+((ht)?"διάλειμμα":(S.play?"παίζει":"σε παύση"))+'</span></div>'+
+  '<div class="bar2" style="margin-top:10px"><i style="width:'+Math.round(Math.max(0,Math.min(m.min,90))/90*100)+'%"></i></div></div>'+
   '</div></div>';
 }
 function tick(n){
@@ -1954,8 +1967,34 @@ function tick(n){
 function finishMatchUI(){ S.mphase="post"; }
 function simToEnd(){
   const m=S.match; if(!m) return;
+  S.play=false; stopAuto();
   while(!m.finished) simMinute(m);
   S.mphase="post"; render();
+}
+let MATCH_TIMER=null;
+function stopAuto(){ if(MATCH_TIMER){ clearTimeout(MATCH_TIMER); MATCH_TIMER=null } }
+function scheduleAuto(){
+  stopAuto();
+  if(!S.play) return;
+  const m=S.match;
+  if(!m||S.screen!=="match"||S.mphase!=="live") return;
+  if(m.finished){ S.play=false; S.mphase="post"; render(); return }
+  if(m.min>=45&&!m.talkDone) return;
+  MATCH_TIMER=setTimeout(autoStep,60);
+}
+function autoStep(){
+  MATCH_TIMER=null;
+  const m=S.match;
+  if(!m||S.screen!=="match"||S.mphase!=="live"||!S.play) return;
+  if(m.finished){ S.play=false; S.mphase="post"; render(); return }
+  if(m.min>=45&&!m.talkDone){ render(); return }
+  const ev=simMinute(m);
+  const goal=ev&&ev.some(function(e){return e&&e.t==="goal"});
+  if(m.finished){ S.play=false; S.mphase="post"; render(); return }
+  render();
+  if(m.min>=45&&!m.talkDone) return;
+  const base=S.speed===4?40:(S.speed===2?90:170);
+  MATCH_TIMER=setTimeout(autoStep, goal?1200:base);
 }
 function teamTalk(v){
   const m=S.match; if(!m) return;
@@ -1963,7 +2002,7 @@ function teamTalk(v){
   if(v==="motivate"){ m.tilt=1; S.career.talkMorale=2 }
   else if(v==="calm"){ m.tilt=0 }
   else { m.tilt=1.4; S.career.talkMorale=-1 }
-  render();
+  render(); scheduleAuto();
 }
 function viewPostMatch(m){
   const motm=motmOf(m);
@@ -2026,7 +2065,7 @@ function viewSubs(){
   const out=S.subOut;
   const benchHtml=out?bench.map(function(p){return '<button class="item slim" data-a="subin" data-id="'+p.id+'"><div class="nm"><b>'+p.n+'</b><i>'+p.pos+' · '+p.ab+' · φυσ '+(100-p.fatigue)+'%</i></div></button>'}).join(''):
     '<div class="muted">Διάλεξε πρώτα ποιος βγαίνει.</div>';
-  return '<div class="screen">'+topBar(out?"Διάλεξε ποιος μπαίνει":"Αλλαγές","game")+'<div class="body scroll">'+
+  return '<div class="screen">'+topBar(out?"Διάλεξε ποιος μπαίνει":"Αλλαγές","match")+'<div class="body scroll">'+
   '<div class="card"><h3>Μέσα ('+(side==="h"?m.subsH:m.subsA)+'/5)</h3><div class="list">'+
   xi.filter(function(x){return x.p}).map(function(x){
     return '<button class="item slim'+(out===x.p.id?" on":"")+'" data-a="subout" data-id="'+x.p.id+'"><div class="nm"><b>'+x.p.n+'</b><i>'+x.slot+' · '+x.p.ab+' · φυσ '+(100-x.p.fatigue)+'%</i></div></button>'}).join('')+
@@ -2612,9 +2651,12 @@ document.addEventListener("click",function(e){
     case "prematch": S.screen="prematch"; render(); break;
     case "kickoff": kickoff(); break;
     case "tick": tick(8); break;
+    case "play": S.play=true; scheduleAuto(); render(); break;
+    case "pause": S.play=false; stopAuto(); render(); break;
+    case "mspeed": S.speed=parseInt(b.getAttribute("data-v"),10)||2; render(); break;
     case "simtoend": simToEnd(); break;
     case "talk": teamTalk(b.getAttribute("data-v")); break;
-    case "subs": S.screen="subs"; render(); break;
+    case "subs": stopAuto(); S.screen="subs"; render(); break;
     case "subout": S.subOut=b.getAttribute("data-id"); S.screen="subs"; render(); break;
     case "subin": {
       const m=S.match,id=b.getAttribute("data-id"),out=S.subOut;
@@ -2622,7 +2664,7 @@ document.addEventListener("click",function(e){
         let ben=null; myClub().players.forEach(function(p){if(p.id===id)ben=p});
         if(ben){ for(let i=0;i<xi.length;i++){ if(xi[i].p&&xi[i].p.id===out){ xi[i].p=ben; m.ratH&&(side==="h")?m.ratH[ben.id]=6.4:m.ratA[ben.id]=6.4; break } }
           if(side==="h")m.subsH++;else m.subsA++; }
-        S.subOut=null; S.screen="match"; render(); }
+        S.subOut=null; S.screen="match"; render(); scheduleAuto(); }
       break }
     case "pretalk": S.career.preTalk=b.getAttribute("data-v"); render(); break;
     case "matchdone": matchDone(); break;
