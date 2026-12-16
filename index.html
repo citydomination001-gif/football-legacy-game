@@ -3225,12 +3225,13 @@ document.addEventListener("pointerdown",function(e){
 });
 document.addEventListener("pointermove",function(e){
   if(!gDrag) return;
-  S.globeLon=gDrag.lon-(e.clientX-gDrag.x)*0.55;
+  const dx=e.clientX-gDrag.x; gDrag.dx=dx;
+  S.globeLon=gDrag.lon-dx*0.55;
   const g=document.getElementById("globeg");
   if(g){ const shift=((S.globeLon%360)/360)*1000;
     g.setAttribute("transform","translate(0,22) scale(0.72) translate("+(-shift).toFixed(1)+",0)"); }
 });
-document.addEventListener("pointerup",function(){ if(gDrag){ gDrag=null; render(); } });
+document.addEventListener("pointerup",function(){ if(gDrag){ const moved=gDrag.dx||0; gDrag=null; if(Math.abs(moved)>6) render(); } });
 </script>
 </body>
 </html>
