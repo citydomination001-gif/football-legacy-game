@@ -2682,7 +2682,7 @@ function viewPlayer(){
   const left=gk?["Aerial","Agility","Communication","Handling","Kicking","Reflexes","Technique"]:["Finishing","Passing","Tackling","Dribbling","Crossing","Marking","LongShots"];
   const mid=["Creativity","Decisions","Leadership","Positioning","Teamwork","Vision","Aggression"];
   const right=["Pace","Stamina","Strength","Throwing"];
-  return '<div class="screen">'+topBar(p.n,"game")+'<div class="body scroll">'+
+  return '<div class="screen">'+topBar(p.n,"game")+'<div class="body scroll"><div style="display:flex;gap:6px;margin-bottom:8px"><button class="chip" data-a="editp" data-id="'+p.id+'">Επεξεργασία παίκτη</button></div>'+
   '<div class="phead"><div class="photo"><div class="big">'+p.num+'</div><div class="pn">'+p.n.split(" ").slice(-1)[0].toUpperCase()+'</div><div class="pp">'+p.pos+'</div><div class="pc">'+c.name+'</div></div>'+
   '<div class="pstats"><div><b>'+p.age+'</b><span>Ηλικία</span></div><div><b>'+money(p.value)+'</b><span>Αξία</span></div>'+
   '<div><b>'+money(p.wage)+'</b><span>Μισθός</span></div><div><b>'+p.contractYrs+' χρ.</b><span>Συμβόλαιο</span></div>'+
