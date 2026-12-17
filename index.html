@@ -2667,6 +2667,8 @@ function refAch(){var c=S.career;var m=S.refm;
   ];
   for(var i=0;i<list.length;i++){var a=list[i];if(a.on&&!c.refAch[a.id]){c.refAch[a.id]=1;msg("Επίτευξη: "+a.n,"Καριέρα",a.d)}}
 }
+function refCardsTxt(y,r){function w(n,sg,pl){return n===0?"καμία":n+" "+(n===1?sg:pl)}
+  return w(y,"κίτρινη","κίτρινες")+", "+w(r,"κόκκινη","κόκκινες")}
 function tabRefHome(){var c=S.career;refEnsure();var t=refTierObj();var nt=REF_TIERS[(c.refTier||0)+1];
   var acc=(c.refCorrect+c.refWrong)?Math.round(c.refCorrect/(c.refCorrect+c.refWrong)*100):0;
   var h='<div class="grid2"><div class="card"><h3>Διαιτητής</h3>'+
@@ -2744,7 +2746,7 @@ function tabWhistle(){var c=S.career;refEnsure();var m=S.refm;
   var verdict=r.rating>=8.5?"Άριστη διαχείριση. Προτεινόμενος για μεγαλύτερο αγώνα.":r.rating>=7?"Σταθερή εμφάνιση, χωρίς μεγάλα λάθη.":r.rating>=5.5?"Μέτριος αγώνας. Θέλει δουλειά στις κρίσιμες φάσεις.":"Κακή βραδιά. Ο παρατηρητής ζητά εξηγήσεις.";
   return '<div class="card"><h3>Αξιολόγηση παρατηρητή</h3><div class="score"><div class="n">'+r.rating+'</div></div>'+
   '<div class="muted">Σωστές: '+m.ok+'/'+(m.ok+m.bad)+' · Ευστοχία '+r.acc+'%</div>'+
-  '<div class="field"><label>Κάρτες</label><b>'+m.cards.y+' κίτρινες, '+m.cards.r+' κόκκινες</b></div>'+
+  '<div class="field"><label>Κάρτες</label><b>'+refCardsTxt(m.cards.y,m.cards.r)+'</b></div>'+
   '<div class="field"><label>VAR</label><b>'+(2-m.varLeft)+' χρήσεις'+(m.changed?" · "+m.changed+" ανατροπές":"")+'</b></div>'+
   '<div class="field"><label>Αμοιβή</label><b>'+money(m.fee)+'</b></div>'+
   '<div class="field"><label>Φήμη</label><b>'+(r.repD>=0?"+":"")+r.repD+'</b></div>'+
@@ -4053,6 +4055,7 @@ function deepTab(role,tab){
   var f=null;
   if(role==="scout"){ f={home:agHome,clients:agClients,offers:agOffers,network:agNet,fin:agFin}[tab]||null; }
   else if(role==="player"){ if(tab==="life") f=tabLife; }
+  else if(role==="referee"){ if(tab==="home") f=tabRefHome; }
   else if(role==="president"){ f={home:presHome,money:presMoney,staff:presStaff,staff2:tabStaff,stadium:presStadium,board:presBoard,transfers:tabTransfers}[tab]||null; }
   if(!f) f=BASE[tab];
   if(!f) f=(role==="scout")?agHome:tabHome;
