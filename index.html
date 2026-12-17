@@ -1181,7 +1181,7 @@ function newCareer(role,club){
     money:Math.round((10+Math.max(0,rating-55)*1.2)*1000000),
     tactics:{formation:"4-3-3",mentality:"balanced"},
     training:"attack",sponsor:null,coachQ:1,stadiumLvl:1,
-    rep:55,refGames:0,refCorrect:0,yellow:0,red:0,
+    rep:55,refGames:0,refCorrect:0,yellow:0,red:0,refTier:0,refBank:0,refHistory:[],refAch:{},refWrong:0,
     reports:[],shortlist:[],scoutBudget:600000,
     me:null,log:[],objectives:null,sacked:false,finished:false};
 }
@@ -1375,27 +1375,6 @@ function marketList(maxFee){
   });
   out.sort(function(a,b){return b.p.ab-a.p.ab});
   return out.slice(0,24);
-}
-/* referee */
-const REF_CASES=[
- {q:"Η μπάλα χτυπά το χέρι του αμυντικού μέσα στην περιοχή, το χέρι μακριά από το σώμα.",opts:["Πέναλτι","Κανένα","Κίτρινη"],ok:0,why:"Χέρι σε αφύσικη θέση μέσα στην περιοχή."},
- {q:"Επιθετικός φεύγει μόνος, ο τελευταίος αμυντικός τον ανατρέπει έξω από την περιοχή.",opts:["Κόκκινη","Κίτρινη","Πλεονέκτημα"],ok:0,why:"Ανατροπή καθαρής ευκαιρίας για γκολ."},
- {q:"Ο επιθετικός πέφτει χωρίς επαφή, ζητώντας πέναλτι.",opts:["Πέναλτι","Κίτρινη για θέατρο","Κανένα"],ok:1,why:"Προσομοίωση, κίτρινη κάρτα."},
- {q:"Τάκλιν από πίσω με τις τάπες, πρώτα η μπάλα, μετά το πόδι.",opts:["Κανένα","Κίτρινη","Κόκκινη"],ok:1,why:"Επικίνδυνο παιχνίδι, κίτρινη."},
- {q:"Ο αμυντικός σταματά τη μπάλα με το χέρι έξω από την περιοχή, σε αντεπίθεση.",opts:["Κόκκινη","Κίτρινη","Κανένα"],ok:1,why:"Διακοπή πολλά υποσχόμενης επίθεσης, κίτρινη."},
- {q:"Ο επιθετικός είναι σε θέση οφσάιντ όταν φεύγει η πάσα, αλλά δεν επεμβαίνει.",opts:["Οφσάιντ","Κανένα","Κίτρινη"],ok:1,why:"Χωρίς επέμβαση δεν είναι παράβαση."}
-];
-function refMatch(){
-  const c=S.career; if(!c) return null;
-  const cases=[]; const used={};
-  while(cases.length<3){const i=Math.floor(Math.random()*REF_CASES.length); if(used[i])continue; used[i]=1; cases.push(REF_CASES[i])}
-  return cases;
-}
-function refAnswer(idx,ok){
-  const c=S.career; if(!c) return;
-  c.refGames++;
-  if(ok){c.refCorrect++;c.rep=clamp(c.rep+2,0,100)}
-  else{c.rep=clamp(c.rep-2,0,100)}
 }
 /* scout */
 function scoutReportFor(player,club){
@@ -1989,7 +1968,7 @@ function viewGame(){
   ensureClub(c);
   const tabs=gameTabs(S.career.role);
   if(!tabs.some(function(t){return t[0]===S.tab})) S.tab="home";
-  const fn={home:tabHome,inbox:tabInbox,squad:tabSquad,tactics:tabTactics,training:tabTraining,transfers:tabTransfers,
+  const fn={home:function(){return (S.career&&S.career.role==="referee")?tabRefHome():tabHome()},inbox:tabInbox,squad:tabSquad,tactics:tabTactics,training:tabTraining,transfers:tabTransfers,
     fixtures:tabFixtures,table:tabTable,board:tabBoard,me:tabMe,matches:tabMyMatches,contract:tabContract,
     money:tabMoney,staff:tabStaff,stadium:tabStadium,whistle:tabWhistle,stats:tabRefStats,search:tabSearch,
     reports:tabReports,shortlist:tabShortlist}[S.tab]||tabHome;
@@ -2577,55 +2556,217 @@ function tabStadium(){
   '<div class="field"><label>Ιατρικό</label><b>'+c.facilities.medical+'/8</b></div>'+
   '<button class="btn" data-a="upfac">Αναβάθμιση προπόνησης · '+money(3000000)+'</button></div></div>';
 }
-/* ---------- referee ---------- */
-const REF_CASES2=[
- {q:"Χέρι αμυντικού μέσα στην περιοχή, μακριά από το σώμα.",o:["Πέναλτι","Κανένα","Κίτρινη"],ok:0,why:"Αφύσικη θέση χεριού."},
- {q:"Ανατροπή τελευταίου αμυντικού έξω από την περιοχή, καθαρή ευκαιρία.",o:["Κόκκινη","Κίτρινη","Πλεονέκτημα"],ok:0,why:"Στέρηση καθαρής ευκαιρίας."},
- {q:"Επιθετικός πέφτει χωρίς επαφή ζητώντας πέναλτι.",o:["Πέναλτι","Κίτρινη για θέατρο","Κανένα"],ok:1,why:"Προσομοίωση."},
- {q:"Τάκλιν από πίσω με τις τάπες, βρίσκει πόδι.",o:["Κανένα","Κίτρινη","Κόκκινη"],ok:2,why:"Σοβαρό επικίνδυνο παιχνίδι."},
- {q:"Ο αμυντικός σταματά με το χέρι τη μπάλα έξω από την περιοχή, σε αντεπίθεση.",o:["Κόκκινη","Κίτρινη","Κανένα"],ok:1,why:"Διακοπή πολλά υποσχόμενης επίθεσης."},
- {q:"Επιθετικός σε οφσάιντ όταν φεύγει η πάσα, δεν επεμβαίνει.",o:["Οφσάιντ","Κανένα","Κίτρινη"],ok:1,why:"Χωρίς επέμβαση δεν είναι παράβαση."},
- {q:"VAR: το γκολ μπαίνει με χέρι του σκόρερ.",o:["Γκολ","Ακύρωση","Πέναλτι"],ok:1,why:"Χέρι πριν το γκολ."},
- {q:"Τερματοφύλακας κρατά τη μπάλα πάνω από 6 δευτερόλεπτα.",o:["Κανένα","Έμμεσο","Κίτρινη"],ok:1,why:"Έμμεσο ελεύθερο."}
+/* ---------- referee career ---------- */
+var REF_TIERS=[
+ {n:"Τοπικό πρωτάθλημα",fee:80,need:0,where:"χωμάτινο γήπεδο, 200 θεατές"},
+ {n:"Περιφερειακή κατηγορία",fee:190,need:62,where:"επαρχιακό γήπεδο"},
+ {n:"Β' Εθνική",fee:450,need:70,where:"εθνικό στάδιο, τηλεοπτική κάμερα"},
+ {n:"Α' Εθνική",fee:1000,need:77,where:"μεγάλο γήπεδο, 20.000 κόσμος"},
+ {n:"FIFA · τελικός Μουντιάλ",fee:2600,need:84,where:"τελικός Μουντιάλ"}
 ];
-function refCases(n){
-  const out=[],used={};
-  while(out.length<(n||4)){const i=Math.floor(Math.random()*REF_CASES2.length);if(used[i])continue;used[i]=1;out.push(REF_CASES2[i])}
-  return out;
+var REF_TEAMS=["Απόλλων","Ηρακλής","Πανσερραϊκός","Ατρόμητος","Λεβαδειακός","Καλλονή","Βέροια","Δόξα","Αναγέννηση","Πιερικός","Χανιά","Καλαμάτα","Ιωνικός","Παναιτωλικός","Λαμία","ΟΦΗ"];
+var REF_CASES3=[
+ {t:"Ο αμυντικός κόβει τη σέντρα με το χέρι ανοιχτό, μακριά από το σώμα, μέσα στην περιοχή.",o:["Πέναλτι","Κανένα","Κίτρινη"],ok:0,var:1,rp:"Η μπάλα βρίσκει το χέρι έξω από τη γραμμή του σώματος, μέσα στην περιοχή.",why:"Χέρι σε αφύσικα μεγάλη θέση μέσα στην περιοχή: πέναλτι, χωρίς κάρτα."},
+ {t:"Η μπάλα χτυπά στο χέρι του αμυντικού, αλλά πρώτα έχει βρει το δικό του πόδι και το χέρι είναι κολλημένο στο σώμα.",o:["Κανένα","Πέναλτι","Κίτρινη"],ok:0,var:1,rp:"Το χέρι είναι κολλημένο στο σώμα και η μπάλα έρχεται από το πόδι του.",why:"Κοντά στο σώμα και με προηγούμενη επαφή στο πόδι: δεν είναι παράβαση."},
+ {t:"Τελευταίος αμυντικός ανατρέπει τον επιθετικό έξω από την περιοχή, με καθαρή πορεία προς το γκολ.",o:["Κόκκινη","Κίτρινη","Πλεονέκτημα"],ok:0,var:1,rp:"Ο επιθετικός ήταν μόνος με τον τερματοφύλακα, η ανατροπή έξω από την περιοχή.",why:"Στέρηση καθαρής ευκαιρίας για γκολ: κόκκινη, το φάουλ μένει έξω από την περιοχή."},
+ {t:"Ο επιθετικός πέφτει μέσα στην περιοχή χωρίς καμία επαφή και ζητά πέναλτι.",o:["Πέναλτι","Κίτρινη για θέατρο","Κανένα"],ok:1,var:0,rp:"",why:"Προσομοίωση: κίτρινη κάρτα, το παιχνίδι συνεχίζεται με έμμεσο."},
+ {t:"Τάκλιν με δύο πόδια και τις τάπες από πίσω, βρίσκει τον αστράγαλο του αντιπάλου.",o:["Κόκκινη","Κίτρινη","Κανένα"],ok:0,var:1,rp:"Και τα δύο πόδια μπροστά, οι τάπες καρφώνονται στον αστράγαλο.",why:"Σοβαρό επικίνδυνο παιχνίδι, όχι απλή απροσεξία: κόκκινη."},
+ {t:"Ο αμυντικός σταματά με το χέρι τη μπάλα έξω από την περιοχή, σε αντεπίθεση με αριθμητικό πλεονέκτημα.",o:["Κίτρινη","Κόκκινη","Κανένα"],ok:0,var:0,rp:"",why:"Διακοπή πολλά υποσχόμενης επίθεσης: κίτρινη, όχι κόκκινη, γιατί δεν είναι καθαρή ευκαιρία για γκολ."},
+ {t:"Ο επιθετικός βρίσκεται σε θέση οφσάιντ όταν φεύγει η πάσα, αλλά δεν αγγίζει τη μπάλα και δεν εμποδίζει κανέναν.",o:["Οφσάιντ","Κανένα","Έμμεσο"],ok:1,var:0,rp:"",why:"Θέση οφσάιντ χωρίς επέμβαση δεν είναι παράβαση."},
+ {t:"Ο επιθετικός σε θέση οφσάιντ στέκεται μπροστά στον τερματοφύλακα και του κρύβει την μπάλα.",o:["Οφσάιντ","Κανένα","Κίτρινη"],ok:0,var:1,rp:"Είναι μπροστά στον τερματοφύλακα και τον εμποδίζει να δει τη μπάλα.",why:"Επέμβαση στο παιχνίδι από θέση οφσάιντ: έμμεσο για την αμυνόμενη ομάδα."},
+ {t:"Ο αμυντικός γυρίζει τη μπάλα με το πόδι στον τερματοφύλακα και εκείνος την πιάνει με τα χέρια.",o:["Έμμεσο","Κανένα","Πέναλτι"],ok:0,var:0,rp:"",why:"Πάσα με το πόδι προς τον τερματοφύλακα: δεν επιτρέπεται να την πιάσει, έμμεσο."},
+ {t:"Ο επιθετικός σπρώχνει τη μπάλα στα δίχτυα με το χέρι.",o:["Γκολ","Ακύρωση γκολ","Πέναλτι"],ok:1,var:1,rp:"Η μπάλα φεύγει από το χέρι του σκόρερ προς τα δίχτυα.",why:"Γκολ με το χέρι: ακύρωση και κίτρινη."},
+ {t:"Πέναλτι: ο επιθετικός πέφτει με ελάχιστη επαφή, έχει ήδη χάσει την ισορροπία πριν το άγγιγμα.",o:["Πέναλτι","Κανένα","Κίτρινη"],ok:1,var:1,rp:"Η επαφή είναι ελάχιστη και ο επιθετικός πέφτει πριν από αυτήν.",why:"Χωρίς ουσιαστική επαφή δεν υπάρχει παράβαση."},
+ {t:"Γροθιά εκτός φάσης, πίσω από την πλάτη του διαιτητή· ο αντίπαλος απαντά με σπρώξιμο.",o:["Κόκκινη στον μπουνιά, κίτρινη στον άλλο","Κόκκινη και στους δύο","Κίτρινη και στους δύο"],ok:0,var:1,rp:"Η γροθιά φαίνεται καθαρά, το σπρώξιμο είναι αντίδραση.",why:"Βίαιη συμπεριφορά: κόκκινη. Το σπρώξιμο τιμωρείται με κίτρινη."},
+ {t:"Ο προπονητής πετάει το μπουκάλι στον αγωνιστικό χώρο και βγαίνει έξω από την τεχνική περιοχή φωνάζοντας.",o:["Κόκκινη, αποβολή από τον πάγκο","Κίτρινη","Προειδοποίηση"],ok:0,var:0,rp:"",why:"Διαμαρτυρία και αντικείμενο στον αγωνιστικό χώρο: αποβολή από τον πάγκο."},
+ {t:"Παίκτης χειροκροτεί ειρωνικά την απόφασή σου, δίπλα σου.",o:["Κίτρινη","Κόκκινη","Κανένα"],ok:0,var:0,rp:"",why:"Διαμαρτυρία με χειρονομία: κίτρινη."},
+ {t:"Φάουλ στον κέντρο, αλλά η μπάλα φτάνει σε συμπαίκτη σε καθαρή θέση για επίθεση.",o:["Πλεονέκτημα","Φάουλ","Κίτρινη"],ok:0,var:0,rp:"",why:"Το πλεονέκτημα αφήνει την επίθεση ζωντανή· αν δεν βγει φάση σε λίγα δευτερόλεπτα, γυρίζεις στο φάουλ."},
+ {t:"Ο αμυντικός σταματά με το χέρι, μέσα στην περιοχή, βέβαιο γκολ του αντιπάλου.",o:["Κόκκινη και πέναλτι","Πέναλτι και κίτρινη","Μόνο πέναλτι"],ok:0,var:1,rp:"Το χέρι σταματά τη μπάλα πάνω στη γραμμή του τέρματος.",why:"Χέρι που αρνείται γκολ: κόκκινη και πέναλτι."},
+ {t:"Αγκώνας στο πρόσωπο αντιπάλου μακριά από τη μπάλα.",o:["Κόκκινη","Κίτρινη","Κανένα"],ok:0,var:1,rp:"Ο αγκώνας φεύγει προς το πρόσωπο, χωρίς καμία σχέση με τη μπάλα.",why:"Βίαιη συμπεριφορά εκτός φάσης: κόκκινη."},
+ {t:"Ο ίδιος παίκτης κάνει δεύτερο καθυστερημένο τάκλιν, μετά την κίτρινη που του έδωσες.",o:["Δεύτερη κίτρινη, αποβολή","Μόνο κίτρινη","Προειδοποίηση"],ok:0,var:0,rp:"",why:"Δεύτερη κίτρινη στην ίδια αναμέτρηση: αποβολή."},
+ {t:"Παίκτης φτύνει αντίπαλο.",o:["Κόκκινη","Κίτρινη","Κανένα"],ok:0,var:1,rp:"Το φτύσιμο φαίνεται στο πλάι του προσώπου.",why:"Φτύσιμο: κόκκινη, χωρίς προειδοποίηση."},
+ {t:"Τρίτο φάουλ του ίδιου παίκτη σε πέντε λεπτά, όλα μικρά αλλά σταθερά.",o:["Κίτρινη","Κόκκινη","Φάουλ μόνο"],ok:0,var:0,rp:"",why:"Επίμονη παράβαση: κίτρινη."}
+];
+function refEnsure(){var c=S.career;if(!c)return;if(c.refTier==null)c.refTier=0;if(c.refBank==null)c.refBank=0;if(!c.refHistory)c.refHistory=[];if(!c.refAch)c.refAch={};if(c.refGames==null)c.refGames=0;if(c.refCorrect==null)c.refCorrect=0;if(c.refWrong==null)c.refWrong=0;if(c.rep==null)c.rep=50}
+function refTierObj(){refEnsure();return REF_TIERS[Math.min(REF_TIERS.length-1,(S.career&&S.career.refTier)||0)]}
+function refShuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t}return b}
+function refMatchList(n){var pool=refShuffle(REF_CASES3);var out=[];var min=2;
+  for(var i=0;i<pool.length&&out.length<n;i++){min+=4+Math.floor(Math.random()*12);if(min>89)break;
+    var c=pool[i];var sh=refShuffle([0,1,2]);var opts=[];for(var k=0;k<sh.length;k++)opts.push(c.o[sh[k]]);
+    out.push({c:c,min:min,opts:opts,ok:sh.indexOf(c.ok),blind:Math.random()<0.28});}
+  return out}
+function refStart(){refEnsure();var c=S.career;var t=refTierObj();var teams=refShuffle(REF_TEAMS);
+  var n=Math.min(8,5+(c.refTier||0));
+  S.refm={teams:[teams[0],teams[1]],list:refMatchList(n),idx:0,ok:0,bad:0,varLeft:2,stage:"incident",cards:{y:0,r:0},hg:0,ag:0,fee:t.fee,changed:0,last:null,verdict:null};
+  render()}
+function refIncident(){var m=S.refm;if(!m)return null;return m.list[m.idx]||null}
+function refAnswer(i){var m=S.refm;if(!m||m.stage!=="incident")return;var it=refIncident();if(!it)return;
+  m.pending={pick:i,ok:i===it.ok};
+  if(it.c.var&&m.varLeft>0){m.stage="varask"}else{refResolve(m.pending.ok,false)}
+  render()}
+function refVarAsk(use){var m=S.refm;if(!m||m.stage!=="varask")return;
+  if(use==="1"){m.varLeft--;m.stage="monitor"}else{m.stage="feedback";refResolve(m.pending.ok,false)}
+  render()}
+function refVarDecide(change){var m=S.refm;if(!m||m.stage!=="monitor")return;
+  var it=refIncident();var finalOk=m.pending.ok;
+  if(change==="1"){finalOk=!m.pending.ok;if(finalOk)m.changed++}
+  refResolve(finalOk,change==="1");render()}
+function refResolve(ok,changed){var m=S.refm,c=S.career;var it=refIncident();var pick=m.pending.pick;
+  if(ok){m.ok++;c.rep=clamp(c.rep+1,0,100)}else{m.bad++;c.rep=clamp(c.rep-1,0,100)}
+  var chosen=it.opts[pick];
+  if(chosen.indexOf("Κόκκινη")>=0)m.cards.r++;else if(chosen.indexOf("Κίτρινη")>=0)m.cards.y++;
+  m.last={ok:ok,why:it.c.why,picked:chosen,right:it.opts[it.ok],changed:changed,blind:it.blind};
+  m.stage="feedback"}
+function refNext(){var m=S.refm;if(!m)return;
+  m.idx++;m.pending=null;m.stage="incident";
+  if(m.idx>=m.list.length){refFinish();return}
+  render()}
+function refRating(m){var tot=m.ok+m.bad;if(!tot)return 5;var acc=m.ok/tot;var r=4+acc*5.4;if(m.changed>0)r+=0.2;if(m.cards.r>2)r-=0.4;return clamp(Math.round(r*10)/10,1,10)}
+function refFinish(){var c=S.career,m=S.refm;var tot=m.ok+m.bad;var acc=tot?m.ok/tot:0;var rating=refRating(m);
+  var repD=clamp(Math.round((rating-6.3)*2.2),-9,9);
+  c.rep=clamp(c.rep+repD,0,100);c.refGames++;c.refCorrect+=m.ok;c.refWrong+=m.bad;c.refBank+=m.fee;
+  c.refHistory.unshift({d:fmtDate(new Date()),h:m.teams[0],a:m.teams[1],ok:m.ok,bad:m.bad,rating:rating,rep:repD,fee:m.fee});
+  c.refHistory=c.refHistory.slice(0,25);
+  m.report={acc:Math.round(acc*100),rating:rating,repD:repD};
+  var notes=[];
+  var nt=REF_TIERS[(c.refTier||0)+1];
+  if(nt&&c.rep>=nt.need&&c.refGames>=4*((c.refTier||0)+1)){
+    c.refTier=(c.refTier||0)+1;
+    msg("Άνοδος κατηγορίας","Ομοσπονδία","Ανεβαίνεις στη "+REF_TIERS[c.refTier].n+". Αμοιβή "+money(REF_TIERS[c.refTier].fee)+" ανά αγώνα.");
+    notes.push("Άνοδος: "+REF_TIERS[c.refTier].n);
+  }else if((c.refTier||0)>0&&c.rep<REF_TIERS[c.refTier].need-14){
+    c.refTier--;msg("Υποβιβασμός","Ομοσπονδία","Οι αξιολογήσεις έπεσαν. Επιστρέφεις στη "+REF_TIERS[c.refTier].n+".");
+    notes.push("Υποβιβασμός: "+REF_TIERS[c.refTier].n);
+  }
+  m.notes=notes;
+  m.stage=(m.bad>=2)?"press":"report";
+  refAch();
+  render()}
+function refPress(i){var m=S.refm;if(!m||m.stage!=="press")return;
+  var opts=refPressOpts();var o=opts[i];if(!o)return;
+  S.career.rep=clamp(S.career.rep+o.rep,0,100);
+  msg("Δηλώσεις στην κάμερα","Τύπος",o.line);
+  m.pressSay=o.line;m.stage="report";render()}
+function refPressOpts(){return [
+ {t:"«Η απόφαση είναι σωστή. Το VAR επιβεβαίωσε.»",rep:1,line:"Επιμένεις δημόσια στην απόφαση. Η ομοσπονδία δεν έχει λόγο να σε πειράξει."},
+ {t:"«Το είδα ξανά, θα το έκρινα αλλιώς.»",rep:2,line:"Παραδέχεσαι το λάθος on camera. Οι παρατηρητές το εκτιμούν, οι οπαδοί όχι."},
+ {t:"«Δεν σχολιάζω αποφάσεις.»",rep:-1,line:"Αρνείσαι να απαντήσεις. Ο τύπος γράφει «ο διαιτητής κρύφτηκε»."}
+]}
+function refAch(){var c=S.career;var m=S.refm;
+  var list=[
+   {id:"first",n:"Πρώτο σφύριγμα",d:"Ολοκλήρωσες τον πρώτο σου αγώνα.",on:c.refGames>=1},
+   {id:"clean",n:"Καθαρό φύλλο",d:"Αγώνας χωρίς λάθος απόφαση.",on:m&&m.bad===0&&m.ok>=4},
+   {id:"red",n:"Κόκκινη με αντίκτυπο",d:"Έβγαλες κόκκινη σε επαγγελματικό αγώνα.",on:m&&m.cards.r>=1},
+   {id:"var",n:"Το VAR σε δικαίωσε",d:"Άλλαξες απόφαση στο μόνιτορ και βγήκε σωστή.",on:m&&m.changed>=1},
+   {id:"ten",n:"Δέκα αγώνες",d:"Δέκα αγώνες στην πλάτη.",on:c.refGames>=10},
+   {id:"promo",n:"Ανέβηκες",d:"Πήρες προαγωγή κατηγορίας.",on:(c.refTier||0)>=1},
+   {id:"top",n:"Α' Εθνική",d:"Έφτασες στην πρώτη κατηγορία.",on:(c.refTier||0)>=3},
+   {id:"fifa",n:"Τελικός Μουντιάλ",d:"Σφύριξες τελικό Μουντιάλ.",on:(c.refTier||0)>=4},
+   {id:"bank",n:"Δέκα χιλιάδες",d:"Μάζεψες 10.000 € από διαιτησία.",on:c.refBank>=10000},
+   {id:"fifty",n:"Πενήντα αγώνες",d:"Μισός αιώνας σφυρίγματος.",on:c.refGames>=50}
+  ];
+  for(var i=0;i<list.length;i++){var a=list[i];if(a.on&&!c.refAch[a.id]){c.refAch[a.id]=1;msg("Επίτευξη: "+a.n,"Καριέρα",a.d)}}
 }
-function tabWhistle(){
-  const c=S.career;
-  if(!c.refCases){
-    return '<div class="grid2"><div class="card"><h3>Διαιτησία</h3><div class="muted">Κλήρωση αγώνα και φάσεων. Κάθε σωστή απόφαση ανεβάζει τη φήμη, κάθε λάθος την κόβει.</div>'+
-    '<div class="field" style="margin-top:10px"><label>Επίπεδο</label><b>'+(c.refLevel||"Τοπικό")+'</b></div>'+
+function tabRefHome(){var c=S.career;refEnsure();var t=refTierObj();var nt=REF_TIERS[(c.refTier||0)+1];
+  var acc=(c.refCorrect+c.refWrong)?Math.round(c.refCorrect/(c.refCorrect+c.refWrong)*100):0;
+  var h='<div class="grid2"><div class="card"><h3>Διαιτητής</h3>'+
+   '<div class="field"><label>Κατηγορία</label><b>'+t.n+'</b></div>'+
+   '<div class="field"><label>Φήμη</label><b>'+Math.round(c.rep)+'%</b></div>'+
+   '<div class="bar2"><i style="width:'+Math.round(c.rep)+'%"></i></div>'+
+   '<div class="field"><label>Αγώνες</label><b>'+c.refGames+'</b></div>'+
+   '<div class="field"><label>Σωστές αποφάσεις</label><b>'+acc+'%</b></div>'+
+   '<div class="field"><label>Ταμείο διαιτησία</label><b>'+money(c.refBank)+'</b></div>'+
+   '<div class="field"><label>Αμοιβή αγώνα</label><b>'+money(t.fee)+'</b></div>'+
+   '<button class="btn primary" data-a="refstart" style="margin-top:10px">Νέος αγώνας</button></div>'+
+   '<div class="card"><h3>Επόμενο βήμα</h3>'+
+   (nt?'<div class="muted">Για τη '+nt.n+' χρειάζεσαι φήμη '+nt.need+'% και '+4*((c.refTier||0)+1)+' αγώνες.</div>'+
+     '<div class="field"><label>Φήμη</label><b>'+Math.round(c.rep)+' / '+nt.need+'</b></div>'+
+     '<div class="field"><label>Αγώνες</label><b>'+c.refGames+' / '+(4*((c.refTier||0)+1))+'</b></div>'
+    :'<div class="muted">Έφτασες στην κορυφή. Τελικοί Μουντιάλ.</div>')+
+   '<div class="note">'+t.where+'</div></div></div>';
+  var ach=[["first","Πρώτο σφύριγμα"],["clean","Καθαρό φύλλο"],["red","Κόκκινη με αντίκτυπο"],["var","Το VAR σε δικαίωσε"],["ten","Δέκα αγώνες"],["promo","Ανέβηκες"],["top","Α' Εθνική"],["fifa","Τελικός Μουντιάλ"],["bank","Δέκα χιλιάδες"],["fifty","Πενήντα αγώνες"]];
+  var open=ach.filter(function(a){return c.refAch[a[0]]}).length;
+  h+='<div class="card"><div class="spread"><h3 style="margin:0">Επιτεύγματα</h3><span class="pill">'+open+'/'+ach.length+'</span></div><div class="chips" style="margin-top:8px">'+
+   ach.map(function(a){return '<span class="chip'+(c.refAch[a[0]]?" on":"")+'">'+(c.refAch[a[0]]?"✓ ":"")+a[1]+'</span>'}).join('')+'</div></div>';
+  if(c.inbox&&c.inbox.length){
+    h+='<div class="card"><div class="spread"><h3 style="margin:0">Μηνύματα</h3><button class="pill" data-a="tab" data-t="inbox">Όλα</button></div>'+
+    c.inbox.slice(0,3).map(function(x){return '<div class="evt"><span class="dot2"></span><span style="flex:1">'+x.t+'<br><span class="muted">'+x.s+'</span></span></div>'}).join('')+'</div>';
+  }
+  return h}
+function tabWhistle(){var c=S.career;refEnsure();var m=S.refm;
+  if(!m){
+    var t=refTierObj();
+    return '<div class="grid2"><div class="card"><h3>Διαιτησία</h3>'+
+    '<div class="muted">Κλήρωση αγώνα: φάσεις, κάρτες, VAR και αξιολόγηση παρατηρητή στο τέλος.</div>'+
+    '<div class="field" style="margin-top:10px"><label>Κατηγορία</label><b>'+t.n+'</b></div>'+
+    '<div class="field"><label>Αμοιβή</label><b>'+money(t.fee)+'</b></div>'+
     '<div class="field"><label>Φήμη</label><b>'+Math.round(c.rep)+'%</b></div>'+
-    '<button class="btn primary" data-a="refstart">Νέος αγώνας</button></div>'+
-    '<div class="card"><h3>Οδηγία</h3><div class="muted">Διάβασε τη φάση και διάλεξε. Στο τέλος παίρνεις αξιολόγηση παρατηρητή.</div></div></div>';
+    '<button class="btn primary" data-a="refstart">Έναρξη αγώνα</button></div>'+
+    '<div class="card"><h3>Οδηγία</h3><div class="muted">Διάβασε τη φάση από τη θέση σου. Αν δεν είδες καθαρά, πήγαινε στο μόνιτορ. Έχεις δύο VAR ανά αγώνα.</div></div></div>';
   }
-  const cs=c.refCases,i=c.refIdx||0;
-  if(i>=cs.length){
-    const pct=Math.round((c.refSessionOk/cs.length)*100);
-    return '<div class="card"><h3>Αξιολόγηση παρατηρητή</h3>'+
-    '<div class="score"><div class="n">'+pct+'%</div></div>'+
-    '<div class="muted">Σωστές: '+c.refSessionOk+'/'+cs.length+' · Φήμη: '+Math.round(c.rep)+'%</div>'+
-    '<div class="note">'+(pct>=90?"Άριστη διαχείριση. Προτεινόμενος για ανώτερη κατηγορία.":pct>=70?"Σταθερή εμφάνιση.":"Χρειάζεται δουλειά στις κρίσιμες φάσεις.")+'</div>'+
-    '<button class="btn primary" data-a="refreset">Κλείσιμο</button></div>';
+  if(m.stage==="incident"){
+    var it=refIncident();if(!it){return '<div class="card"><h3>Αγώνας</h3><button class="btn primary" data-a="refnext">Συνέχεια</button></div>'}
+    return '<div class="card"><div class="spread"><h3 style="margin:0">'+m.teams[0]+' - '+m.teams[1]+'</h3><span class="pill">'+it.min+"'</span></div>"+
+    '<div class="muted" style="margin-top:4px">Σκορ '+m.hg+'-'+m.ag+' · Κάρτες '+m.cards.y+'Κ / '+m.cards.r+'C · VAR '+m.varLeft+'</div>'+
+    '<div class="bar2" style="margin-top:8px"><i style="width:'+Math.round(it.min/90*100)+'%"></i></div>'+
+    '<div style="line-height:1.6;margin-top:12px">'+(it.blind?'<span class="pill">Κακή θέση</span> ':'')+it.c.t+'</div>'+
+    '<div class="list" style="margin-top:12px">'+it.opts.map(function(o,j){
+      return '<button class="item" data-a="refans" data-i="'+j+'"><div class="nm"><b>'+o+'</b></div></button>'}).join('')+'</div></div>';
   }
-  const sc=cs[i];
-  return '<div class="card"><div class="spread"><h3 style="margin:0">Φάση '+(i+1)+'/'+cs.length+'</h3><span class="pill">'+Math.round(c.rep)+'%</span></div>'+
-  '<div style="line-height:1.6;margin-top:8px">'+sc.q+'</div>'+
-  '<div class="list" style="margin-top:12px">'+sc.o.map(function(o,j){
-    return '<button class="item" data-a="refans" data-i="'+j+'"><div class="nm"><b>'+o+'</b></div></button>'}).join('')+'</div></div>';
+  if(m.stage==="varask"){
+    var it2=refIncident();
+    return '<div class="card"><h3>Το VAR καλεί</h3><div class="muted">Η φάση είναι κρίσιμη. Πας στο μόνιτορ ή μένεις στην απόφασή σου; Απομένουν '+m.varLeft+' VAR.</div>'+
+    '<div class="list" style="margin-top:12px"><button class="item" data-a="refvar" data-v="1"><div class="nm"><b>Πάω στο μόνιτορ</b><i>Βλέπεις το ριπλέι από την κάμερα</i></div></button>'+
+    '<button class="item" data-a="refvar" data-v="0"><div class="nm"><b>Μένω στην απόφαση</b><i>Χωρίς έλεγχο</i></div></button></div></div>';
+  }
+  if(m.stage==="monitor"){
+    var it3=refIncident();
+    return '<div class="card"><h3>Μόνιτορ</h3><div class="note">'+((it3&&it3.c.rp)||"Το ριπλέι δείχνει τη φάση από κοντά.")+'</div>'+
+    '<div class="muted" style="margin-top:6px">Η αρχική σου απόφαση: '+it3.opts[m.pending.pick]+'</div>'+
+    '<div class="list" style="margin-top:12px"><button class="item" data-a="refvar2" data-v="0"><div class="nm"><b>Επιβεβαιώνω</b><i>Μένει όπως είναι</i></div></button>'+
+    '<button class="item" data-a="refvar2" data-v="1"><div class="nm"><b>Αλλάζω την απόφαση</b><i>Διορθώνω μετά το ριπλέι</i></div></button></div></div>';
+  }
+  if(m.stage==="feedback"){
+    var L=m.last;
+    return '<div class="card"><div class="spread"><h3 style="margin:0">'+(L.ok?"Σωστή απόφαση":"Λάθος απόφαση")+'</h3><span class="pill">'+((L.changed)?"VAR":"")+'</span></div>'+
+    '<div class="muted" style="margin-top:6px">Διάλεξες: '+L.picked+'</div>'+
+    (L.ok?'':'<div class="muted">Σωστό: '+L.right+'</div>')+
+    '<div class="note">'+L.why+'</div>'+
+    '<button class="btn primary" data-a="refnext" style="margin-top:10px">'+(m.idx+1>=m.list.length?"Τέλος αγώνα":"Επόμενη φάση")+'</button></div>';
+  }
+  if(m.stage==="press"){
+    var po=refPressOpts();
+    return '<div class="card"><h3>Μικτόφωνο</h3><div class="muted">Δύο λάθη σε ένα παιχνίδι. Ο τύπος περιμένει δήλωση.</div>'+
+    '<div class="list" style="margin-top:12px">'+po.map(function(o,j){
+      return '<button class="item" data-a="refpress" data-i="'+j+'"><div class="nm"><b>'+o.t+'</b></div></button>'}).join('')+'</div></div>';
+  }
+  var r=m.report||{acc:0,rating:5,repD:0};
+  var verdict=r.rating>=8.5?"Άριστη διαχείριση. Προτεινόμενος για μεγαλύτερο αγώνα.":r.rating>=7?"Σταθερή εμφάνιση, χωρίς μεγάλα λάθη.":r.rating>=5.5?"Μέτριος αγώνας. Θέλει δουλειά στις κρίσιμες φάσεις.":"Κακή βραδιά. Ο παρατηρητής ζητά εξηγήσεις.";
+  return '<div class="card"><h3>Αξιολόγηση παρατηρητή</h3><div class="score"><div class="n">'+r.rating+'</div></div>'+
+  '<div class="muted">Σωστές: '+m.ok+'/'+(m.ok+m.bad)+' · Ευστοχία '+r.acc+'%</div>'+
+  '<div class="field"><label>Κάρτες</label><b>'+m.cards.y+' κίτρινες, '+m.cards.r+' κόκκινες</b></div>'+
+  '<div class="field"><label>VAR</label><b>'+(2-m.varLeft)+' χρήσεις'+(m.changed?" · "+m.changed+" ανατροπές":"")+'</b></div>'+
+  '<div class="field"><label>Αμοιβή</label><b>'+money(m.fee)+'</b></div>'+
+  '<div class="field"><label>Φήμη</label><b>'+(r.repD>=0?"+":"")+r.repD+'</b></div>'+
+  '<div class="note">'+verdict+'</div>'+
+  ((m.notes&&m.notes.length)?'<div class="note">'+m.notes.join(" · ")+'</div>':'')+
+  '<button class="btn primary" data-a="refclose" style="margin-top:10px">Κλείσιμο</button></div>';
 }
-function tabRefStats(){
-  const c=S.career;
-  return '<div class="grid2"><div class="card"><h3>Φήμη</h3><div class="score"><div class="n">'+Math.round(c.rep)+'%</div></div>'+
-  '<div class="field"><label>Επίπεδο</label><b>'+(c.refLevel||"Τοπικό")+'</b></div>'+
-  '<div class="field"><label>Αγώνες</label><b>'+(c.refGames||0)+'</b></div>'+
-  '<div class="field"><label>Σωστές</label><b>'+(c.refCorrect||0)+'</b></div></div>'+
-  '<div class="card"><h3>Κλίμακα</h3><div class="muted">Τοπικό → Εθνικό → FIFA. Αν η φήμη περάσει 80, ανεβαίνεις.</div>'+
-  '<div class="bar2"><i style="width:'+Math.round(c.rep)+'%"></i></div></div></div>';
-}
+function tabRefStats(){var c=S.career;refEnsure();var tot=c.refCorrect+c.refWrong;
+  var acc=tot?Math.round(c.refCorrect/tot*100):0;
+  var h='<div class="grid2"><div class="card"><h3>Σύνολα</h3>'+
+  '<div class="field"><label>Αγώνες</label><b>'+c.refGames+'</b></div>'+
+  '<div class="field"><label>Σωστές</label><b>'+c.refCorrect+'</b></div>'+
+  '<div class="field"><label>Λάθη</label><b>'+c.refWrong+'</b></div>'+
+  '<div class="field"><label>Ευστοχία</label><b>'+acc+'%</b></div>'+
+  '<div class="field"><label>Φήμη</label><b>'+Math.round(c.rep)+'%</b></div></div>'+
+  '<div class="card"><h3>Κλίμακα</h3>'+REF_TIERS.map(function(t,i){
+    var on=(c.refTier||0)===i;
+    return '<div class="field"><label>'+(on?"▶ ":"")+t.n+'</label><b>'+money(t.fee)+'</b></div>'}).join('')+'</div></div>';
+  var hist=c.refHistory||[];
+  h+='<div class="card"><h3>Ιστορικό αγώνων</h3>'+(hist.length?hist.map(function(x){
+    return '<div class="evt"><span class="m">'+x.rating.toFixed(1)+'</span><span style="flex:1">'+x.h+' - '+x.a+'<br><span class="muted">'+x.d+' · '+x.ok+'/'+(x.ok+x.bad)+' σωστές · '+(x.rep>=0?"+":"")+x.rep+' φήμη</span></span><span class="pill">'+money(x.fee)+'</span></div>'}).join(''):'<div class="muted">Κανένας αγώνας ακόμη.</div>')+'</div>';
+  return h}
 /* ---------- scout ---------- */
 function masked(p){
   const known=S.career.known||{};
@@ -3136,13 +3277,13 @@ document.addEventListener("click",function(e){
     case "upfac": { const cl=myClub();
       if(cl.balance>=3000000){ cl.balance-=3000000; cl.facilities.train=Math.min(8,cl.facilities.train+1); toast("Νέος εξοπλισμός") } else toast("Δεν φτάνουν τα χρήματα");
       render(); break }
-    case "refstart": c.refCases=refCases(4); c.refIdx=0; c.refSessionOk=0; render(); break;
-    case "refans": { const sc=c.refCases[c.refIdx]; const ok=parseInt(b.getAttribute("data-i"),10)===sc.ok;
-      if(ok){ c.refCorrect=(c.refCorrect||0)+1; c.rep=clamp(c.rep+2,0,100) } else { c.rep=clamp(c.rep-3,0,100) }
-      c.refGames=(c.refGames||0)+1; if(ok)c.refSessionOk++; c.refIdx++; c.lastWhy=sc.why;
-      if(c.rep>80)c.refLevel="FIFA"; else if(c.rep>65)c.refLevel="Εθνικό"; else c.refLevel="Τοπικό";
-      render(); break }
-    case "refreset": c.refCases=null; render(); break;
+    case "refstart": refStart(); break;
+    case "refans": refAnswer(parseInt(b.getAttribute("data-i"),10)); break;
+    case "refvar": refVarAsk(b.getAttribute("data-v")); break;
+    case "refvar2": refVarDecide(b.getAttribute("data-v")); break;
+    case "refnext": refNext(); break;
+    case "refpress": refPress(parseInt(b.getAttribute("data-i"),10)); break;
+    case "refclose": S.refm=null; render(); break;
     case "spos": S.scoutPos=b.getAttribute("data-p"); render(); break;
     case "scoutage": S.scoutAge=parseInt(b.getAttribute("data-v"),10)||0; render(); break;
     case "scoutassign": {
