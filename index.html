@@ -1993,6 +1993,7 @@ function nextOpponent(){
 }
 /* ---------- home ---------- */
 function tabHome(){
+  if(S.career&&S.career.role==="referee") return tabRefHome();
   const c=myClub(),L=S.league,st=sortedTable(L);
   const rank=st.findIndex(function(r){return r.id===c.id})+1;
   const fx=nextFixture(); const opp=nextOpponent();
@@ -4057,6 +4058,7 @@ function deepTab(role,tab){
   else if(role==="player"){ if(tab==="life") f=tabLife; }
   else if(role==="referee"){ if(tab==="home") f=tabRefHome; }
   else if(role==="president"){ f={home:presHome,money:presMoney,staff:presStaff,staff2:tabStaff,stadium:presStadium,board:presBoard,transfers:tabTransfers}[tab]||null; }
+  if(!f&&tab==="home"&&S.career&&S.career.role==="referee") f=tabRefHome;
   if(!f) f=BASE[tab];
   if(!f) f=(role==="scout")?agHome:tabHome;
   return function(){ return safe(f); };
