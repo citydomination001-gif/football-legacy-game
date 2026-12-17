@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0A0D21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Football Legacy</title>
-<!-- build 2026-12-17 flags+names+agent -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -429,6 +428,40 @@ is:{f:"Aron,Jón,Stefán,Guðmundur,Einar,Kristján,Ólafur,Haraldur,Helgi,Baldu
 
 POOLS.sq={f:"Ardit,Blerim,Endrit,Besart,Erion,Kledi,Ledion,Meriton,Sokol,Taulant,Valon,Xhevdet",l:"Hoxha,Krasniqi,Berisha,Gashi,Shala,Morina,Dedja,Lika,Rama,Bytyqi,Halili,Zeka"};
 
+const CITYPOOLS={
+de:"München,Hamburg,Köln,Leipzig,Bremen,Hannover,Stuttgart,Nürnberg,Dresden,Bochum,Kiel,Mainz",
+en:"London,Manchester,Liverpool,Birmingham,Leeds,Sheffield,Bristol,Newcastle,Norwich,Southampton,Derby,Coventry",
+es:"Madrid,Barcelona,Sevilla,Valencia,Bilbao,Zaragoza,Málaga,Granada,Valladolid,Oviedo,Gijón,Santander",
+it:"Milano,Roma,Torino,Napoli,Firenze,Bologna,Genova,Palermo,Bari,Verona,Parma,Cagliari",
+fr:"Paris,Marseille,Lyon,Lille,Nantes,Rennes,Bordeaux,Toulouse,Lens,Reims,Metz,Nice",
+nl:"Amsterdam,Rotterdam,Eindhoven,Utrecht,Arnhem,Tilburg,Groningen,Breda,Nijmegen,Heerenveen,Zwolle,Alkmaar",
+pt:"Lisboa,Porto,Braga,Guimarães,Coimbra,Faro,Setúbal,Aveiro,Funchal,Leiria,Viseu,Évora",
+gr:"Αθήνα,Θεσσαλονίκη,Πάτρα,Ηράκλειο,Λάρισα,Βόλος,Ιωάννινα,Καβάλα,Σέρρες,Χανιά,Τρίκαλα,Καλαμάτα",
+tr:"İstanbul,Ankara,İzmir,Bursa,Trabzon,Antalya,Konya,Adana,Gaziantep,Kayseri,Samsun,Denizli",
+pl:"Warszawa,Kraków,Łódź,Wrocław,Poznań,Gdańsk,Szczecin,Lublin,Katowice,Białystok,Bydgoszcz,Gliwice",
+ru:"Москва,Санкт-Петербург,Казань,Новосибирск,Екатеринбург,Ростов-на-Дону,Краснодар,Самара,Уфа,Пермь,Воронеж,Сочи",
+sr:"Beograd,Novi Sad,Niš,Kragujevac,Subotica,Zrenjanin,Čačak,Kraljevo,Novi Pazar,Pančevo,Šabac,Užice",
+hr:"Zagreb,Split,Rijeka,Osijek,Zadar,Pula,Varaždin,Šibenik,Dubrovnik,Slavonski Brod,Karlovac,Sisak",
+br:"Rio de Janeiro,São Paulo,Belo Horizonte,Porto Alegre,Salvador,Recife,Curitiba,Fortaleza,Goiânia,Manaus,Santos,Campinas",
+ar:"Buenos Aires,Córdoba,Rosario,La Plata,Mendoza,Santa Fe,Tucumán,Mar del Plata,Salta,Neuquén,Paraná,Chaco",
+sa:"Riyadh,Jeddah,Dammam,Mecca,Medina,Abha,Tabuk,Buraidah,Khobar,Hail,Najran,Yanbu",
+jp:"東京,大阪,名古屋,横浜,札幌,神戸,福岡,京都,広島,仙台,新潟,金沢",
+eg:"القاهرة,الإسكندرية,الجيزة,بورسعيد,أسوان,طنطا,المنصورة,أسيوط,الإسماعيلية,سوهاج,دمياط,الفيوم",
+ma:"Casablanca,Rabat,Marrakech,Fès,Tanger,Agadir,Meknès,Oujda,Kénitra,Tétouan,Safi,El Jadida",
+za:"Johannesburg,Cape Town,Durban,Pretoria,Gqeberha,Bloemfontein,Polokwane,Nelspruit,Kimberley,East London,Rustenburg,Pietermaritzburg",
+au:"Sydney,Melbourne,Brisbane,Perth,Adelaide,Canberra,Newcastle,Hobart,Wollongong,Geelong,Townsville,Cairns",
+uz:"Toshkent,Samarqand,Buxoro,Andijon,Namangan,Farg'ona,Qarshi,Nukus,Urganch,Termiz,Jizzax,Navoiy",
+be:"Brussel,Antwerpen,Gent,Brugge,Leuven,Charleroi,Luik,Mechelen,Hasselt,Oostende,Aalst,Kortrijk",
+at:"Wien,Graz,Linz,Salzburg,Innsbruck,Klagenfurt,Villach,Wels,St. Pölten,Wolfsberg,Steyr,Leoben",
+ch:"Zürich,Basel,Genf,Bern,Luzern,St. Gallen,Lugano,Sion,Winterthur,Lausanne,Thun,Aarau",
+dk:"København,Aarhus,Odense,Aalborg,Esbjerg,Randers,Kolding,Horsens,Vejle,Silkeborg,Roskilde,Næstved",
+no:"Oslo,Bergen,Trondheim,Stavanger,Drammen,Kristiansand,Bodø,Tromsø,Ålesund,Sarpsborg,Skien,Fredrikstad",
+se:"Stockholm,Göteborg,Malmö,Uppsala,Örebro,Linköping,Helsingborg,Norrköping,Västerås,Lund,Sundsvall,Umeå",
+ua:"Київ,Львів,Одеса,Харків,Дніпро,Запоріжжя,Вінниця,Полтава,Чернівці,Ужгород,Житомир,Суми",
+cz:"Praha,Brno,Ostrava,Plzeň,Olomouc,Liberec,České Budějovice,Hradec Králové,Pardubice,Zlín,Jihlava,Teplice",
+is:"Reykjavík,Akureyri,Hafnarfjörður,Kópavogur,Selfoss,Akranes,Keflavík,Vestmannaeyjar,Ísafjörður,Egilsstaðir,Húsavík,Borgarnes",
+sq:"Tiranë,Shkodër,Durrës,Vlorë,Elbasan,Korçë,Fier,Berat,Gjirokastër,Kavajë,Lezhë,Pogradec"
+};
 /* ============ currencies (indicative, units per 1 EUR) ============ */
 const CURRENCIES=[
 ["EUR","€",1],["USD","$",1.08],["GBP","£",0.85],["CHF","CHF",0.95],["JPY","¥",165],["CNY","¥",7.8],
@@ -845,13 +878,13 @@ function compIdOf(cc,comp){return cc+"|"+comp.n}
 function clubListFor(country,comp){
   if(comp.clubs) return comp.clubs.split("|").filter(Boolean);
   const r=rng(hash(country.cc+"|gen|"+country.c));
-  const p=poolOf(country.pool||"en"); const ls=p.l.split(",");
-  const suff=["FC","United","City","Athletic","Sporting","Rovers","Town","Wanderers","Rangers","Union","SC","AC"];
+  const cs=(CITYPOOLS[country.pool||"en"]||CITYPOOLS.en).split(",");
+  const suff=["FC","United","City","Athletic","Sporting","Rovers","Town","Wanderers","Rangers","Union"];
   const out=[]; const used={};
   let guard=0;
   while(out.length<14&&guard<400){
     guard++;
-    const nm=pick(r,ls).replace(/ /g," ")+" "+pick(r,suff);
+    const nm=pick(r,cs)+" "+pick(r,suff);
     if(used[nm]) continue; used[nm]=1; out.push(nm);
   }
   return out;
@@ -1922,7 +1955,7 @@ function viewCountry(){
   '</div></div></div>';
 }
 function countryOf(cc){const c=contById(S.cont);if(!c)return null;return c.countries.filter(function(p){return p.cc===cc})[0]}
-function compsOf(p){return (p.comps&&p.comps.length)?p.comps:[{n:T("division")+" 1"}]}
+function compsOf(p){return (p.comps&&p.comps.length)?p.comps:[{n:T("division")+" 1"},{n:T("division")+" 2"}]}
 function viewComps(){
   const p=countryOf(S.ctry); if(!p) return viewCountry();
   return '<div class="screen">'+topBar(p.c,"country")+'<div class="body scroll"><div class="list">'+
