@@ -3233,5 +3233,683 @@ document.addEventListener("pointermove",function(e){
 });
 document.addEventListener("pointerup",function(){ if(gDrag){ const moved=gDrag.dx||0; gDrag=null; if(Math.abs(moved)>6) render(); } });
 </script>
+<script>
+/* ================= DEEP MODULES v4: agent, life, president ================= */
+(function(){
+"use strict";
+function findPlayer(id){
+  var out=null;
+  if(!S.league) return null;
+  S.league.clubs.forEach(function(cl){ (cl.players||[]).forEach(function(p){ if(p&&p.id===id) out={p:p,club:cl}; }); });
+  return out;
+}
+function safe(fn){
+  try{ return fn(); }catch(e){ return '<div class="card"><h3>Πρόβλημα</h3><div class="muted">'+String((e&&e.message)||e)+'</div></div>'; }
+}
+function bar2(pct){ return '<div class="bar2"><i style="width:'+clamp(pct,0,100)+'%"></i></div>'; }
+function sStars(v){ return stars(clamp(Math.round(v/20),1,5)); }
+
+/* ============================ AGENT / SCOUT ============================ */
+function agentState(){
+  var c=S.career; c.ext=c.ext||{};
+  if(!c.ext.agent){
+    var club=myClub(); ensureClub(club);
+    var pool=[];
+    (S.league?S.league.clubs:[]).forEach(function(cl){
+      if(cl.id===S.clubId) return;
+      (cl.players||[]).forEach(function(p){ if(p.age<=23) pool.push(p.id); });
+    });
+    var r=rng(hash((club.id||"x")+"|agency"));
+    var clients=[];
+    for(var i=0;i<3&&pool.length;i++){ var k=Math.floor(r()*pool.length); clients.push(pool.splice(k,1)[0]); }
+    c.ext.agent={rep:24,cash:200000,clients:clients,scouts:1,scoutQ:9,countries:[S.league.country],
+      offers:[],log:[],deals:0,earned:0,week:0};
+  }
+  return c.ext.agent;
+}
+function agentWeek(){
+  var a=agentState();
+  a.week++;
+  a.cash-=6000+a.scouts*3500;
+  var made=0;
+  a.clients.forEach(function(id){
+    var f=findPlayer(id); if(!f) return;
+    var p=f.p;
+    var ch=0.10+a.rep/500+(p.ab-55)/250+a.scoutQ/220;
+    if(Math.random()>=ch) return;
+    var others=S.league.clubs.filter(function(cl){return cl.id!==f.club.id});
+    if(!others.length) return;
+    var cl=others[Math.floor(Math.random()*others.length)];
+    if(Math.random()<0.45){
+      a.offers.push({id:"r"+a.week+"_"+p.id,type:"renewal",pid:p.id,pname:p.n,club:f.club.name,clubId:f.club.id,
+        wage:Math.round(p.wage*(1.1+Math.random()*0.45)),years:3,fee:0,comm:Math.round(p.wage*52*0.06)});
+    }else{
+      var fee=Math.round(p.value*(0.85+Math.random()*0.6));
+      a.offers.push({id:"t"+a.week+"_"+p.id,type:"transfer",pid:p.id,pname:p.n,club:cl.name,clubId:cl.id,
+        wage:Math.round(p.wage*(1.15+Math.random()*0.7)),years:4,fee:fee,
+        comm:Math.round(fee*0.07+p.wage*52*0.05)});
+    }
+    made++;
+  });
+  if(!a.clients.length) a.rep=clamp(a.rep-1,0,100);
+  if(made) toast("Νέα πρόταση από σύλλογο");
+}
+function agentAccept(id,push){
+  var a=agentState();
+  var idx=-1;
+  a.offers.forEach(function(o,i){ if(o.id===id) idx=i; });
+  if(idx<0) return;
+  var o=a.offers[idx];
+  if(push){
+    if(Math.random()<0.45){
+      o.wage=Math.round(o.wage*1.18);
+      o.fee=Math.round(o.fee*1.15);
+      o.comm=Math.round(o.comm*1.2);
+      toast("Καλύτεροι όροι: "+money(o.wage)+"/εβδ.");
+      return;
+    }
+    if(Math.random()<0.5){
+      a.offers.splice(idx,1);
+      a.rep=clamp(a.rep-2,0,100);
+      toast("Ο σύλλογος αποσύρθηκε");
+      return;
+    }
+  }
+  var f=findPlayer(o.pid);
+  if(f){
+    f.p.wage=o.wage; f.p.contractYrs=o.years;
+    if(o.type==="transfer"){
+      var dest=null;
+      S.league.clubs.forEach(function(cl){ if(cl.id===o.clubId) dest=cl; });
+      if(dest){
+        f.club.players=f.club.players.filter(function(x){return x.id!==o.pid});
+        dest.players.push(f.p);
+      }
+    }
+  }
+  a.cash+=o.comm; a.earned+=o.comm; a.deals++;
+  a.rep=clamp(a.rep+(o.type==="transfer"?4:2),0,100);
+  a.offers.splice(idx,1);
+  a.log.unshift({w:a.week,t:o.pname+(o.type==="transfer"?" → ":" · ανανέωση με ")+o.club,v:o.comm});
+  toast("Υπογράφηκε: "+o.pname);
+}
+function agentReject(id){
+  var a=agentState();
+  a.offers=a.offers.filter(function(o){return o.id!==id});
+  a.rep=clamp(a.rep-1,0,100);
+}
+function agentPitch(pid){
+  var a=agentState(), f=findPlayer(pid);
+  if(!f) return;
+  if(a.cash<25000){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  a.cash-=25000;
+  var p=f.p, ch=clamp(0.25+a.rep/300+(p.ab-50)/120,0.1,0.85);
+  if(Math.random()<ch){
+    var others=S.league.clubs.filter(function(cl){return cl.id!==f.club.id});
+    var cl=others[Math.floor(Math.random()*others.length)];
+    var fee=Math.round(p.value*(0.9+Math.random()*0.5));
+    a.offers.push({id:"p"+a.week+"_"+p.id,type:"transfer",pid:p.id,pname:p.n,club:cl.name,clubId:cl.id,
+      wage:Math.round(p.wage*(1.2+Math.random()*0.5)),years:4,fee:fee,comm:Math.round(fee*0.08+p.wage*52*0.05)});
+    toast("Ενδιαφέρον από "+cl.name);
+  }else{
+    toast("Καμία ανταπόκριση ακόμη");
+  }
+}
+function agentSign(){
+  var a=agentState(), club=myClub();
+  var pool=[];
+  (S.league?S.league.clubs:[]).forEach(function(cl){
+    (cl.players||[]).forEach(function(p){ if(p.age<=21&&a.clients.indexOf(p.id)<0) pool.push(p.id); });
+  });
+  if(!pool.length){ toast("Κανένας διαθέσιμος νέος"); return; }
+  var need=30+a.clients.length*6;
+  if(a.rep<need){ toast("Χρειάζεσαι φήμη "+need+"%"); return; }
+  var id=pool[Math.floor(Math.random()*pool.length)];
+  a.clients.push(id);
+  a.rep=clamp(a.rep-2,0,100);
+  var f=findPlayer(id);
+  toast("Νέος πελάτης: "+(f?f.p.n:""));
+}
+function agentDrop(pid){
+  var a=agentState();
+  a.clients=a.clients.filter(function(x){return x!==pid});
+  a.rep=clamp(a.rep-1,0,100);
+}
+function agentHire(){
+  var a=agentState();
+  if(a.cash<150000){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  a.cash-=150000; a.scouts++; a.scoutQ=clamp(a.scoutQ+1,5,20);
+  toast("Προσλήφθηκε σκάουτ");
+}
+function agentCountry(){
+  var a=agentState();
+  var all=WORLD[0].countries.map(function(x){return x.c}).filter(function(n){return a.countries.indexOf(n)<0});
+  if(!all.length) return;
+  if(a.cash<300000){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  a.cash-=300000;
+  var n=all[Math.floor(Math.random()*all.length)];
+  a.countries.push(n);
+  a.rep=clamp(a.rep+4,0,100);
+  toast("Νέο δίκτυο: "+n);
+}
+function agHome(){
+  var a=agentState(),c=S.career;
+  var waiting=a.offers.length;
+  return '<div class="grid2">'+
+  '<div class="card"><h3>Πρακτορείο</h3>'+
+  '<div class="field"><label>Φήμη</label><b>'+Math.round(a.rep)+'%</b></div>'+bar2(a.rep)+
+  '<div class="field"><label>Πελάτες</label><b>'+a.clients.length+'</b></div>'+
+  '<div class="field"><label>Συμφωνίες</label><b>'+a.deals+'</b></div>'+
+  '<div class="field"><label>Ταμείο</label><b>'+money(a.cash)+'</b></div>'+
+  '<div class="field"><label>Εβδομαδιαίο κόστος</label><b>'+money(6000+a.scouts*3500)+'</b></div></div>'+
+  '<div class="card"><h3>Εκκρεμότητες</h3>'+
+  (waiting?'<div class="evt"><span style="flex:1">'+waiting+' προτάσεις περιμένουν απάντηση</span><button class="pill accent" data-a="x_tab" data-t="offers">Άνοιγμα</button></div>':'<div class="muted">Καμία εκκρεμής πρόταση.</div>')+
+  '<div class="note">Ο σκάουτ-ατζέντης ζει από τις προμήθειες. Κάθε εβδομάδα το γραφείο κοστίζει, οι πελάτες φέρνουν προτάσεις ανάλογα με τη φήμη και το δίκτυο.</div></div>'+
+  '<div class="card"><h3>Ημερολόγιο</h3>'+(a.log.length?a.log.slice(0,8).map(function(x){
+    return '<div class="evt"><span class="m">εβδ. '+x.w+'</span><span style="flex:1">'+x.t+'</span><b class="good">+'+money(x.v)+'</b></div>'}).join(''):'<div class="muted">Κενό.</div>')+'</div></div>';
+}
+function agClients(){
+  var a=agentState();
+  var body=a.clients.map(function(id){
+    var f=findPlayer(id); if(!f) return "";
+    var p=f.p;
+    return '<div class="card inner"><div class="spread"><b>'+p.n+'</b><span class="pill">'+p.pos+' · '+p.age+'</span></div>'+
+    '<div class="muted">'+f.club.name+'</div>'+
+    '<div class="field"><label>Ικανότητα</label><b>'+p.ab+' / '+stars(clamp(Math.round((p.pa-40)/11),1,5))+'</b></div>'+
+    '<div class="field"><label>Αξία</label><b>'+money(p.value)+'</b></div>'+
+    '<div class="field"><label>Μισθός</label><b>'+money(p.wage)+' · '+p.contractYrs+' χρ.</b></div>'+
+    '<div class="field"><label>Φόρμα</label><b>'+(p.sharp||60)+'</b></div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
+    '<button class="chip" data-a="x_agpitch" data-id="'+p.id+'">Προώθηση · €25k</button>'+
+    '<button class="chip" data-a="x_agdrop" data-id="'+p.id+'">Αποδέσμευση</button></div></div>';
+  }).join('');
+  return '<div class="fmmhead"><div class="fmmtitle">Πελάτες<em>'+a.clients.length+'</em></div>'+
+  '<button class="btn primary" data-a="x_agsign" style="margin:4px 0 8px">Αναζήτηση νέου ταλέντου</button></div>'+
+  '<div class="grid2">'+(body||'<div class="card"><div class="muted">Κανένας πελάτης.</div></div>')+'</div>';
+}
+function agOffers(){
+  var a=agentState();
+  if(!a.offers.length) return '<div class="card"><h3>Προσφορές</h3><div class="muted">Καμία πρόταση αυτή τη στιγμή. Συνέχισε την εβδομάδα ή προώθησε πελάτη.</div></div>';
+  return '<div class="card"><h3>Προσφορές</h3>'+a.offers.map(function(o){
+    return '<div class="card inner"><div class="spread"><b>'+o.pname+'</b><span class="pill '+(o.type==="transfer"?"accent":"ok")+'">'+(o.type==="transfer"?"Μεταγραφή":"Ανανέωση")+'</span></div>'+
+    '<div class="muted">'+o.club+' · '+o.years+' χρόνια</div>'+
+    '<div class="field"><label>'+(o.type==="transfer"?"Ποσό":"Μισθός")+'</label><b>'+money(o.type==="transfer"?o.fee:o.wage)+'</b></div>'+
+    '<div class="field"><label>Μισθός</label><b>'+money(o.wage)+' / εβδ.</b></div>'+
+    '<div class="field"><label>Προμήθεια</label><b>'+money(o.comm)+'</b></div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
+    '<button class="chip" data-a="x_agaccept" data-id="'+o.id+'">Αποδοχή</button>'+
+    '<button class="chip" data-a="x_agpush" data-id="'+o.id+'">Πίεση για καλύτερα</button>'+
+    '<button class="chip" data-a="x_agreject" data-id="'+o.id+'">Άρνηση</button></div></div>';
+  }).join('')+'</div>';
+}
+function agNet(){
+  var a=agentState();
+  return '<div class="grid2"><div class="card"><h3>Δίκτυο σκάουτινγκ</h3>'+
+  '<div class="field"><label>Σκάουτ</label><b>'+a.scouts+'</b></div>'+
+  '<div class="field"><label>Ποιότητα</label><b>'+a.scoutQ+'/20</b></div>'+
+  '<button class="btn" data-a="x_aghire">Πρόσληψη σκάουτ · €150k</button></div>'+
+  '<div class="card"><h3>Χώρες</h3>'+(a.countries.map(function(n){return '<div class="evt"><span style="flex:1">'+n+'</span><span class="pill ok">ενεργό</span></div>'}).join(''))+
+  '<button class="btn" data-a="x_agcountry" style="margin-top:8px">Άνοιγμα νέας χώρας · €300k</button>'+
+  '<div class="note">Κάθε χώρα δίνει περισσότερες αναφορές. Η ποιότητα των σκάουτ ανεβάζει τις πιθανότητες σωστής εκτίμησης.</div></div></div>';
+}
+function agFin(){
+  var a=agentState();
+  return '<div class="grid2"><div class="card"><h3>Ταμείο</h3>'+
+  '<div class="field"><label>Διαθέσιμο</label><b>'+money(a.cash)+'</b></div>'+
+  '<div class="field"><label>Συνολικά έσοδα</label><b>'+money(a.earned)+'</b></div>'+
+  '<div class="field"><label>Συμφωνίες</label><b>'+a.deals+'</b></div>'+
+  '<div class="field"><label>Εβδομαδιαίο κόστος</label><b>'+money(6000+a.scouts*3500)+'</b></div></div>'+
+  '<div class="card"><h3>Κινήσεις</h3>'+(a.log.length?a.log.map(function(x){
+    return '<div class="evt"><span class="m">εβδ. '+x.w+'</span><span style="flex:1">'+x.t+'</span><b class="good">+'+money(x.v)+'</b></div>'}).join(''):'<div class="muted">Καμία κίνηση ακόμη.</div>')+'</div></div>';
+}
+
+/* ============================ PLAYER LIFE ============================ */
+var LASSETS=[
+  {k:"gym",n:"Γυμναστήριο",cost:250000,inc:4000,up:0,fame:1},
+  {k:"rest",n:"Εστιατόριο",cost:500000,inc:9000,up:0,fame:1},
+  {k:"prop",n:"Ακίνητο",cost:800000,inc:7000,up:0,fame:0},
+  {k:"club",n:"Τοπικός σύλλογος",cost:3000000,inc:25000,up:5000,fame:5},
+  {k:"car",n:"Πολυτελές αυτοκίνητο",cost:120000,inc:0,up:800,fame:3},
+  {k:"yacht",n:"Γιοτ",cost:900000,inc:0,up:4000,fame:6}
+];
+var LSPONS=[{n:"Αθλητικά είδη",v:3000,need:20},{n:"Ενεργειακό ποτό",v:6000,need:35},
+  {n:"Τράπεζα",v:12000,need:50},{n:"Αυτοκίνητα",v:25000,need:70},{n:"Παγκόσμια μάρκα",v:45000,need:85}];
+var LEVENTS=[
+  {t:"Πρόταση χορηγίας",d:"Μια εταιρεία θέλει το πρόσωπό σου για καμπάνια. Ο μάνατζερ λέει ότι είναι καλή ευκαιρία.",o:[
+    {l:"Υπογραφή",e:{cash:30000,fame:3,rel:{fans:4}},r:"Η καμπάνια ανέβηκε παντού."},
+    {l:"Άρνηση",e:{rel:{agent:-6,family:2}},r:"Ο μάνατζερ δεν ενθουσιάστηκε."}]},
+  {t:"Ο προπονητής σε θέλει τραυματία",d:"Έχεις ενοχλήσεις. Ο αγώνας είναι κρίσιμος και ο προπονητής σε ρωτά αν αντέχεις.",o:[
+    {l:"Παίζω",e:{rel:{coach:8,team:4},morale:-6,ab:1},r:"Έπαιξες με πόνο. Σε εκτίμησαν."},
+    {l:"Ξεκουράζομαι",e:{rel:{coach:-6},morale:4},r:"Ο προπονητής θύμωσε, το σώμα σου ευχαριστεί."}]},
+  {t:"Έξοδος με συμπαίκτες",d:"Η ομάδα βγαίνει το βράδυ πριν από αγώνα.",o:[
+    {l:"Πάω",e:{rel:{team:8,fans:2},morale:5,fame:2},r:"Δέθηκες με τα αποδυτήρια."},
+    {l:"Μένω σπίτι",e:{rel:{team:-4},morale:1},r:"Ήσουν φρέσκος αλλά απόμακρος."}]},
+  {t:"Δήλωση για τον προπονητή",d:"Δημοσιογράφος σε ρωτά για την τακτική του προπονητή.",o:[
+    {l:"Τον στηρίζω",e:{rel:{coach:7,team:2}},r:"Ο προπονητής το εκτίμησε."},
+    {l:"Ασκώ κριτική",e:{fame:5,rel:{coach:-9,fans:3}},r:"Πρωτοσέλιδο, αλλά παγώνουν οι σχέσεις."},
+    {l:"Χωρίς σχόλιο",e:{rel:{coach:-1}},r:"Ουδέτερη απάντηση."}]},
+  {t:"Οικογενειακή γιορτή",d:"Η οικογένεια σε περιμένει, αλλά αύριο έχει προπόνηση.",o:[
+    {l:"Πάω",e:{rel:{family:8},morale:5},r:"Γέμισες ενέργεια."},
+    {l:"Μένω",e:{rel:{family:-6},morale:-1},r:"Ήσουν συνεπής, αλλά ψυχρά."}]},
+  {t:"Καυγάς στην προπόνηση",d:"Συμπαίκτης σε προκάλεσε δημόσια.",o:[
+    {l:"Ζητώ συγγνώμη",e:{rel:{team:6},morale:2},r:"Έκλεισε το θέμα."},
+    {l:"Απαντώ",e:{rel:{team:-8,fans:3},fame:2},r:"Έγινε θέμα στα μέσα."}]},
+  {t:"Φιλανθρωπική δράση",d:"Σχολείο σε προσκαλεί σε εκδήλωση.",o:[
+    {l:"Πάω",e:{fame:4,rel:{fans:6},cash:-5000},r:"Η εικόνα σου βελτιώθηκε."},
+    {l:"Αρνούμαι",e:{rel:{fans:-3}},r:"Κανείς δεν το πρόσεξε."}]},
+  {t:"Επενδυτική πρόταση",d:"Συνεργάτης προτείνει συμμετοχή σε επιχείρηση.",o:[
+    {l:"Επενδύω €100k",e:{cash:-100000,rel:{agent:4}},r:"Η επένδυση θα φανεί στην πορεία."},
+    {l:"Αρνούμαι",e:{rel:{agent:-2}},r:"Κρατάς τα χρήματά σου."}]}
+];
+function lifeState(){
+  var c=S.career; c.ext=c.ext||{};
+  if(!c.ext.life){
+    c.ext.life={cash:40000,fame:8,rel:{team:60,coach:55,family:75,agent:50,fans:15},
+      assets:[],sponsors:[],pending:-1,log:[],week:0,caps:0,ntGoals:0,married:false,kids:0,
+      cost:0,income:0};
+  }
+  return c.ext.life;
+}
+function applyLife(e){
+  var L=lifeState(),p=myPlayer();
+  if(e.fame) L.fame=clamp(L.fame+e.fame,0,100);
+  if(e.cash) L.cash+=e.cash;
+  if(e.rel) Object.keys(e.rel).forEach(function(k){ L.rel[k]=clamp((L.rel[k]||50)+e.rel[k],0,100); });
+  if(p){
+    if(e.ab) p.ab=clamp(p.ab+e.ab,40,95);
+    if(e.morale) p.moraleV=clamp((p.moraleV||50)+e.morale,0,100);
+  }
+}
+function lifePick(i){
+  var L=lifeState();
+  if(L.pending<0) return;
+  var ev=LEVENTS[L.pending];
+  var op=ev.o[i];
+  if(!op) return;
+  applyLife(op.e||{});
+  L.log.unshift({w:L.week,t:ev.t+" · "+op.l});
+  L.pending=-1;
+  toast(op.r||"Έγινε");
+}
+function lifeWeek(){
+  var L=lifeState(),p=myPlayer();
+  if(!p) return;
+  var up=0,inc=0;
+  L.assets.forEach(function(a){ up+=a.up||0; inc+=a.inc||0; });
+  L.sponsors.forEach(function(s){ inc+=s.v||0; });
+  L.income=Math.round(inc+(p.wage||0));
+  L.cost=Math.round(1500+L.fame*350+up);
+  L.cash+=L.income-L.cost;
+  L.week=(L.week||0)+1;
+  if(L.pending<0&&Math.random()<0.55) L.pending=Math.floor(Math.random()*LEVENTS.length);
+  if(p.ab>=68&&L.fame>=25&&Math.random()<0.18){
+    L.caps++;
+    if(Math.random()<0.35) L.ntGoals++;
+    L.log.unshift({w:L.week,t:"Κλήση στην εθνική ομάδα"});
+    toast("Κλήση στην εθνική");
+  }
+  if(L.cash<0){ L.fame=clamp(L.fame-1,0,100); L.cash=0; }
+}
+function lifeBuy(k){
+  var L=lifeState(),a=null;
+  LASSETS.forEach(function(x){ if(x.k===k) a=x; });
+  if(!a) return;
+  if(L.cash<a.cost){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  if(L.assets.some(function(x){return x.k===k})){ toast("Το έχεις ήδη"); return; }
+  L.cash-=a.cost;
+  L.assets.push({k:a.k,n:a.n,inc:a.inc,up:a.up});
+  L.fame=clamp(L.fame+(a.fame||0),0,100);
+  toast("Αγοράστηκε: "+a.n);
+}
+function lifeSponsor(n){
+  var L=lifeState();
+  var s=null;
+  LSPONS.forEach(function(x){ if(x.n===n) s=x; });
+  if(!s) return;
+  if(L.fame<s.need){ toast("Χρειάζεσαι φήμη "+s.need); return; }
+  if(L.sponsors.some(function(x){return x.n===n})) return;
+  L.sponsors.push({n:s.n,v:s.v});
+  toast("Χορηγία: "+s.n);
+}
+function lifeMarry(){
+  var L=lifeState();
+  if(L.married) return;
+  if(L.cash<20000){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  L.cash-=20000; L.married=true;
+  L.rel.family=clamp(L.rel.family+10,0,100);
+  L.log.unshift({w:L.week,t:"Γάμος"});
+  toast("Παντρεύτηκες");
+}
+function lifeKid(){
+  var L=lifeState();
+  if(!L.married){ toast("Πρώτα γάμος"); return; }
+  L.kids++; L.rel.family=clamp(L.rel.family+8,0,100);
+  L.log.unshift({w:L.week,t:"Παιδί"});
+  toast("Έγινες γονιός");
+}
+function tabLife(){
+  var L=lifeState(),p=myPlayer();
+  if(!p) return '<div class="card">Δεν υπάρχει παίκτης.</div>';
+  var ev=L.pending>=0?LEVENTS[L.pending]:null;
+  var h='';
+  if(ev){
+    h+='<div class="card" style="border-color:#c9a227"><h3>'+ev.t+'</h3><div class="muted" style="margin-bottom:8px">'+ev.d+'</div>'+
+    '<div class="list">'+ev.o.map(function(o,i){
+      return '<button class="item" data-a="x_lifeopt" data-i="'+i+'"><div class="nm"><b>'+o.l+'</b></div></button>'}).join('')+'</div></div>';
+  }
+  h+='<div class="grid2"><div class="card"><h3>Ζωή</h3>'+
+  '<div class="field"><label>Φήμη</label><b>'+Math.round(L.fame)+'%</b></div>'+bar2(L.fame)+
+  '<div class="field"><label>Μετρητά</label><b>'+money(L.cash)+'</b></div>'+
+  '<div class="field"><label>Εβδομαδιαία έσοδα</label><b>'+money(L.income)+'</b></div>'+
+  '<div class="field"><label>Έξοδα</label><b>'+money(L.cost)+'</b></div>'+
+  '<div class="field"><label>Εθνική</label><b>'+L.caps+' συμμετοχές, '+L.ntGoals+' γκολ</b></div>'+
+  '<div class="field"><label>Οικογένεια</label><b>'+(L.married?(L.kids?L.kids+" παιδιά":"Παντρεμένος"):"Άγαμος")+'</b></div>'+
+  '<div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-a="x_marry">Γάμος · €20k</button>'+
+  '<button class="chip" data-a="x_kid">Παιδί</button></div></div>'+
+  '<div class="card"><h3>Σχέσεις</h3>'+["team","coach","family","agent","fans"].map(function(k){
+    var lab={team:"Συμπαίκτες",coach:"Προπονητής",family:"Οικογένεια",agent:"Μάνατζερ",fans:"Οπαδοί"}[k];
+    return '<div class="field"><label>'+lab+'</label><b>'+Math.round(L.rel[k])+'</b></div>'+bar2(L.rel[k]);}).join('')+'</div></div>';
+  h+='<div class="card"><h3>Περιουσία</h3><div class="grid2">'+LASSETS.map(function(a){
+    var own=L.assets.some(function(x){return x.k===a.k});
+    return '<div class="evt"><span style="flex:1">'+a.n+'<br><span class="muted">'+money(a.cost)+(a.inc?' · +'+money(a.inc)+'/εβδ.':' σεζόν')+'</span></span>'+
+    (own?'<span class="pill ok">δικό σου</span>':'<button class="pill accent" data-a="x_buy" data-k="'+a.k+'">Αγορά</button>')+'</div>';
+  }).join('')+'</div></div>';
+  h+='<div class="card"><h3>Χορηγοί</h3>'+LSPONS.map(function(s){
+    var own=L.sponsors.some(function(x){return x.n===s.n});
+    return '<div class="evt"><span style="flex:1">'+s.n+'<br><span class="muted">'+money(s.v)+'/εβδ. · φήμη '+s.need+'%</span></span>'+
+    (own?'<span class="pill ok">ενεργή</span>':'<button class="pill'+(L.fame>=s.need?' accent':'')+'" data-a="x_spons" data-n="'+s.n+'">Υπογραφή</button>')+'</div>';
+  }).join('')+'</div>';
+  if(L.log.length) h+='<div class="card"><h3>Ημερολόγιο</h3>'+L.log.slice(0,10).map(function(x){
+    return '<div class="evt"><span class="m">εβδ. '+x.w+'</span><span style="flex:1">'+x.t+'</span></div>'}).join('')+'</div>';
+  return h;
+}
+
+/* ============================ PRESIDENT ============================ */
+var STAD=[{cap:0},{cap:5000},{cap:9000},{cap:16000},{cap:26000},{cap:40000},{cap:60000}];
+var STADCOST=[0,0,2500000,6000000,14000000,30000000,55000000];
+var FACN=[["train","Προπονητικό κέντρο"],["youth","Ακαδημία"],["shop","Fanshop"],["medical","Ιατρικό κέντρο"],["corp","VIP & εταιρικά"]];
+function facCost(lvl){ return 300000*Math.pow(2,Math.max(0,lvl-1)); }
+function presState(){
+  var c=S.career; c.ext=c.ext||{};
+  if(!c.ext.pres){
+    var cl=myClub(); ensureClub(cl);
+    c.ext.pres={week:0,patience:65,stad:1,build:null,fac:{train:1,youth:1,shop:1,medical:1,corp:1},
+      ticket:c.ticket||25,ledger:[],sacked:false,coach:null,target:0,seasonInc:0,seasonExp:0,prospects:[]};
+  }
+  return c.ext.pres;
+}
+function presWeek(){
+  var c=S.career,p=presState(),cl=myClub();
+  if(!cl) return;
+  p.week++;
+  if(p.build){
+    var pay=Math.round(p.build.cost/p.build.total);
+    cl.balance-=pay; p.seasonExp+=pay;
+    p.ledger.unshift({w:p.week,t:"Δόση γηπέδου",v:-pay});
+    p.build.left--;
+    if(p.build.left<=0){ p.stad=p.build.to; p.build=null; toast("Ολοκληρώθηκε το γήπεδο"); }
+  }
+  var st=sortedTable(S.league);
+  var rank=0;
+  st.forEach(function(r,i){ if(r.id===cl.id) rank=i+1; });
+  var cap=STAD[p.stad].cap;
+  var posBonus=rank?Math.max(0,(S.league.clubs.length-rank)):0;
+  var att=Math.round(cap*clamp(0.45+posBonus*0.012+cl.fans/300,0.3,0.99)*clamp(1.2-p.ticket/140,0.55,1.05));
+  var gate=att*p.ticket;
+  var tv=Math.round(90000+cl.rep*1500+posBonus*7000);
+  var merch=Math.round(p.fac.shop*22000+cl.fans*250);
+  var spons=Math.round((c.sponsorValue||0)/52);
+  var wages=cl.players.reduce(function(s,x){return s+(x.wage||0)},0);
+  var staffC=0;
+  Object.keys(cl.staffRoles||{}).forEach(function(k){ var h=cl.staffRoles[k]; if(h) staffC+=h.q*900; });
+  var upkeep=p.stad*18000+(p.fac.train+p.fac.youth+p.fac.shop+p.fac.medical+p.fac.corp)*7000;
+  var inc=gate+tv+merch+spons, exp=wages+staffC+upkeep;
+  cl.balance+=inc-exp;
+  p.seasonInc+=inc; p.seasonExp+=exp;
+  p.ledger.unshift({w:p.week,t:"Έσοδα",v:inc});
+  p.ledger.unshift({w:p.week,t:"Έξοδα",v:-exp});
+  if(p.ledger.length>40) p.ledger=p.ledger.slice(0,40);
+  if(cl.balance<0) p.patience=clamp(p.patience-2,0,100);
+  if(p.fac.youth>=2&&p.week%6===0){
+    var r=rng(hash(cl.id+"|y"+p.week));
+    var nm=makeName(r,"en")||"Νέος";
+    p.prospects.unshift({n:nm,age:16+Math.floor(r()*3),pa:clamp(50+p.fac.youth*5+Math.floor(r()*14),45,92)});
+    if(p.prospects.length>6) p.prospects=p.prospects.slice(0,6);
+  }
+}
+function presAfterMatch(){
+  var p=presState(),cl=myClub(),R=window.LASTRES;
+  if(!R||!p) return;
+  var won=(R.side==="h"&&R.hg>R.ag)||(R.side==="a"&&R.ag>R.hg);
+  var lost=(R.side==="h"&&R.hg<R.ag)||(R.side==="a"&&R.ag<R.hg);
+  p.patience=clamp(p.patience+(won?5:lost?-7:0),0,100);
+  if(p.patience<=0&&!p.sacked){ p.sacked=true; }
+}
+function presHome(){
+  var p=presState(),cl=myClub();
+  if(p.sacked){
+    return '<div class="card"><h3>Αποδέσμευση</h3><div class="muted">Το διοικητικό συμβούλιο σε απέλυσε. Η υπομονή τελείωσε.</div>'+
+    '<button class="btn primary" data-a="x_resetpres" style="margin-top:12px">Ανάληψη νέας θητείας</button></div>';
+  }
+  var st=sortedTable(S.league),rank=0;
+  st.forEach(function(r,i){ if(r.id===cl.id) rank=i+1; });
+  var fx=nextFixture(),opp=fx?clubById(fx.h===cl.id?fx.a:fx.h):null;
+  return '<div class="grid2">'+
+  '<div class="card"><h3>Σύλλογος</h3>'+
+  '<div class="field"><label>Θέση</label><b>'+rank+' / '+S.league.clubs.length+'</b></div>'+
+  '<div class="field"><label>Ταμείο</label><b>'+money(cl.balance)+'</b></div>'+
+  '<div class="field"><label>Υπομονή διοίκησης</label><b>'+Math.round(p.patience)+'%</b></div>'+bar2(p.patience)+
+  '<div class="field"><label>Χωρητικότητα</label><b>'+STAD[p.stad].cap.toLocaleString("en-US")+'</b></div>'+
+  '<div class="field"><label>Προπονητής</label><b>'+(p.coach?p.coach.n:"—")+'</b></div></div>'+
+  '<div class="card"><h3>Επόμενος αγώνας</h3>'+(fx&&opp?
+    '<div class="nextmatch">'+crestOf(cl,40)+'<div class="vs"><b>'+cl.name+'</b><span>vs</span><b>'+opp.name+'</b></div>'+crestOf(opp,40)+'</div>'+
+    '<button class="btn primary" data-a="prematch" style="margin-top:10px">Πριν τον αγώνα</button>':'<div class="muted">Τέλος σεζόν.</div>')+
+  (p.build?'<div class="note">Γήπεδο υπό κατασκευή: '+p.build.left+' εβδομάδες.</div>':'')+'</div>'+
+  (p.prospects.length?'<div class="card"><h3>Ακαδημία</h3>'+p.prospects.slice(0,4).map(function(x){
+    return '<div class="evt"><span style="flex:1">'+x.n+' · '+x.age+' ετών</span><span class="pill">δυναμικό '+x.pa+'</span></div>'}).join('')+'</div>':'')+'</div>';
+}
+function presMoney(){
+  var p=presState(),cl=myClub();
+  var wages=cl.players.reduce(function(s,x){return s+(x.wage||0)},0);
+  return '<div class="grid2"><div class="card"><h3>Λογιστήριο</h3>'+
+  '<div class="field"><label>Ταμείο</label><b>'+money(cl.balance)+'</b></div>'+
+  '<div class="field"><label>Μισθοδοσία / εβδ.</label><b>'+money(wages)+'</b></div>'+
+  '<div class="field"><label>Έσοδα σεζόν</label><b>'+money(p.seasonInc)+'</b></div>'+
+  '<div class="field"><label>Έξοδα σεζόν</label><b>'+money(p.seasonExp)+'</b></div>'+
+  '<div class="field"><label>Ισοζύγιο</label><b class="'+(p.seasonInc-p.seasonExp>=0?"good":"bad")+'">'+money(p.seasonInc-p.seasonExp)+'</b></div>'+
+  '<div class="field"><label>Τιμή εισιτηρίου</label><b>'+money(p.ticket)+'</b></div>'+
+  '<div class="row"><button class="btn" data-a="x_ticket" data-v="-5">-5</button><button class="btn" data-a="x_ticket" data-v="5">+5</button></div></div>'+
+  '<div class="card"><h3>Κινήσεις</h3>'+(p.ledger.length?p.ledger.slice(0,14).map(function(x){
+    return '<div class="evt"><span class="m">εβδ. '+x.w+'</span><span style="flex:1">'+x.t+'</span><b class="'+(x.v>=0?"good":"bad")+'">'+(x.v>=0?"+":"")+money(x.v)+'</b></div>'}).join(''):'<div class="muted">Καμία κίνηση.</div>')+'</div></div>';
+}
+function presStaff(){
+  var p=presState();
+  var cands=[];
+  var r=rng(hash((myClub().id||"x")+"|coach"+(p.week||0)));
+  var names=["Γιώργος Δώνης","Μάρκο Σίλβα","Αντρέι Πέτροφ","Λουίς Φερνάντες","Στέφαν Λάρσεν"];
+  for(var i=0;i<3;i++){
+    cands.push({n:names[Math.floor(r()*names.length)],q:8+Math.floor(r()*11),style:["Επιθετικό","Ισορροπημένο","Αμυντικό"][Math.floor(r()*3)],sal:20000+Math.floor(r()*30000)});
+  }
+  return '<div class="card"><h3>Προπονητής</h3>'+
+  (p.coach?'<div class="field"><label>Τρέχων</label><b>'+p.coach.n+' · '+p.coach.q+'/20</b></div>'+
+    '<button class="btn ghost" data-a="x_firecoach">Απόλυση</button>':'<div class="muted">Κενή θέση. Χωρίς προπονητή η ομάδα χάνει.</div>')+
+  '</div><div class="card"><h3>Υποψήφιοι</h3>'+cands.map(function(x,i){
+    return '<div class="evt"><span style="flex:1">'+x.n+'<br><span class="muted">Ποιότητα '+x.q+'/20 · '+x.style+' · '+money(x.sal)+'/εβδ.</span></span>'+
+    '<button class="pill" data-a="x_hirecoach" data-i="'+i+'" data-n="'+x.n+'" data-q="'+x.q+'">Πρόσληψη</button></div>'}).join('')+'</div>'+
+  '<div class="card"><h3>Επιτελείο</h3>'+safe(tabStaff)+'</div>';
+}
+function presStadium(){
+  var p=presState(),cl=myClub();
+  var stage=p.stad;
+  var nextCap=stage<6?STAD[stage+1].cap:0;
+  var h='<div class="card"><h3>Γήπεδο</h3>'+stadSVG(stage)+
+  '<div class="field"><label>Χωρητικότητα</label><b>'+STAD[stage].cap.toLocaleString("en-US")+'</b></div>'+
+  (p.build?'<div class="field"><label>Κατασκευή</label><b>'+p.build.left+' / '+p.build.total+' εβδομάδες</b></div>'+bar2(100*(p.build.total-p.build.left)/p.build.total):
+    (stage<6?'<button class="btn primary" data-a="x_build" data-to="'+(stage+1)+'">Επέκταση σε '+STAD[stage+1].cap.toLocaleString("en-US")+' · '+money(STADCOST[stage+1])+'</button>':'<div class="note">Μέγιστο επίπεδο.</div>'))+
+  '</div>';
+  h+='<div class="card"><h3>Εγκαταστάσεις</h3>'+FACN.map(function(f){
+    var lvl=p.fac[f[0]]||1;
+    return '<div class="evt"><span style="flex:1">'+f[1]+'<br><span class="muted">Επίπεδο '+lvl+'/6</span></span>'+
+    (lvl<6?'<button class="pill accent" data-a="x_fac" data-k="'+f[0]+'">'+money(facCost(lvl))+'</button>':'<span class="pill ok">max</span>')+'</div>';
+  }).join('')+'</div>';
+  return h;
+}
+function stadSVG(stage){
+  var d1=6+stage*4, d2=6+stage*4;
+  var standH=4+stage*3;
+  var tier2=stage>=4?'<rect x="70" y="'+(42-standH-6)+'" width="220" height="5" fill="#8ea2c4"/>':'';
+  return '<svg viewBox="0 0 360 200" style="width:100%;height:auto;display:block;margin:6px 0">'+
+  '<rect x="0" y="0" width="360" height="200" fill="#0e1626"/>'+
+  '<ellipse cx="180" cy="100" rx="150" ry="86" fill="#16233c"/>'+
+  '<rect x="70" y="42" width="220" height="116" rx="6" fill="#1f7a3f"/>'+
+  '<rect x="70" y="42" width="220" height="116" rx="6" fill="none" stroke="#e9edf7" stroke-opacity=".5"/>'+
+  '<line x1="180" y1="42" x2="180" y2="158" stroke="#e9edf7" stroke-opacity=".5"/>'+
+  '<circle cx="180" cy="100" r="18" fill="none" stroke="#e9edf7" stroke-opacity=".5"/>'+
+  '<rect x="70" y="'+(42-standH)+'" width="220" height="'+standH+'" fill="#2b3c5c"/>'+
+  '<rect x="70" y="158" width="220" height="'+standH+'" fill="#2b3c5c"/>'+
+  '<rect x="'+(70-d1)+'" y="42" width="'+d1+'" height="116" fill="#243452"/>'+
+  '<rect x="290" y="42" width="'+d2+'" height="116" fill="#243452"/>'+
+  tier2+
+  '<circle cx="60" cy="28" r="6" fill="#f2c94c" opacity=".9"/><circle cx="300" cy="28" r="6" fill="#f2c94c" opacity=".9"/>'+
+  '</svg>';
+}
+function presBoard(){
+  var p=presState(),cl=myClub();
+  var st=sortedTable(S.league),rank=0;
+  st.forEach(function(r,i){ if(r.id===cl.id) rank=i+1; });
+  var target=Math.max(1,Math.round(S.league.clubs.length*0.4));
+  return '<div class="grid2"><div class="card"><h3>Στόχοι διοίκησης</h3>'+
+  '<div class="field"><label>Στόχος</label><b>Θέση '+target+' ή καλύτερη</b></div>'+
+  '<div class="field"><label>Τρέχουσα</label><b>'+rank+'</b></div>'+
+  '<div class="field"><label>Υπομονή</label><b>'+Math.round(p.patience)+'%</b></div>'+bar2(p.patience)+
+  '<div class="note">Νίκες ανεβάζουν την υπομονή, ήττες την κόβουν. Στο μηδέν απολύεσαι.</div></div>'+
+  '<div class="card"><h3>Χορηγία</h3>'+
+  (S.career.sponsor?'<div class="field"><label>Συμφωνία</label><b>'+S.career.sponsor+'</b></div><div class="field"><label>Ετήσιο</label><b>'+money(S.career.sponsorValue)+'</b></div>':
+  '<button class="btn primary" data-a="sponsor">Αναζήτηση χορηγού</button>')+'</div></div>';
+}
+function presBuild(to){
+  var p=presState(),cl=myClub();
+  if(p.build) { toast("Ήδη χτίζεται"); return; }
+  var cost=STADCOST[to]||0;
+  if(cl.balance<cost*0.25){ toast("Χρειάζεσαι τουλάχιστον "+money(Math.round(cost*0.25))); return; }
+  p.build={to:to,total:4+to*2,left:4+to*2,cost:cost};
+  toast("Ξεκίνησε η κατασκευή");
+}
+function presFac(k){
+  var p=presState(),cl=myClub();
+  var lvl=p.fac[k]||1;
+  if(lvl>=6){ toast("Μέγιστο"); return; }
+  var c=facCost(lvl);
+  if(cl.balance<c){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  cl.balance-=c;
+  p.fac[k]=lvl+1;
+  toast("Αναβαθμίστηκε");
+}
+
+/* ---------- actions ---------- */
+var ACT={
+  x_tab:function(b){ S.tab=b.getAttribute("data-t"); },
+  x_agaccept:function(b){ agentAccept(b.getAttribute("data-id"),false); },
+  x_agpush:function(b){ agentAccept(b.getAttribute("data-id"),true); },
+  x_agreject:function(b){ agentReject(b.getAttribute("data-id")); },
+  x_agpitch:function(b){ agentPitch(b.getAttribute("data-id")); },
+  x_agsign:function(){ agentSign(); },
+  x_agdrop:function(b){ agentDrop(b.getAttribute("data-id")); },
+  x_aghire:function(){ agentHire(); },
+  x_agcountry:function(){ agentCountry(); },
+  x_lifeopt:function(b){ lifePick(Number(b.getAttribute("data-i"))); },
+  x_buy:function(b){ lifeBuy(b.getAttribute("data-k")); },
+  x_spons:function(b){ lifeSponsor(b.getAttribute("data-n")); },
+  x_marry:function(){ lifeMarry(); },
+  x_kid:function(){ lifeKid(); },
+  x_build:function(b){ presBuild(Number(b.getAttribute("data-to"))); },
+  x_fac:function(b){ presFac(b.getAttribute("data-k")); },
+  x_ticket:function(b){ var p=presState(); p.ticket=clamp(p.ticket+Number(b.getAttribute("data-v")),5,200); },
+  x_hirecoach:function(b){ var p=presState(); p.coach={n:b.getAttribute("data-n"),q:Number(b.getAttribute("data-q"))}; p.patience=clamp(p.patience+8,0,100); toast("Νέος προπονητής"); },
+  x_firecoach:function(){ var p=presState(); p.coach=null; p.patience=clamp(p.patience-5,0,100); },
+  x_resetpres:function(){ S.career.ext.pres=null; presState(); }
+};
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-a]"):null;
+  if(!b) return;
+  var a=b.getAttribute("data-a");
+  if(!ACT[a]) return;
+  try{ ACT[a](b); }catch(err){ toast(String((err&&err.message)||err)); }
+  render();
+});
+
+/* ---------- routing ---------- */
+var BASE={home:tabHome,inbox:tabInbox,squad:tabSquad,tactics:tabTactics,training:tabTraining,transfers:tabTransfers,
+  fixtures:tabFixtures,table:tabTable,board:tabBoard,me:tabMe,matches:tabMyMatches,contract:tabContract,
+  money:tabMoney,staff:tabStaff,stadium:tabStadium,whistle:tabWhistle,stats:tabRefStats,search:tabSearch,
+  reports:tabReports,shortlist:tabShortlist};
+function deepTab(role,tab){
+  var f=null;
+  if(role==="scout"){ f={home:agHome,clients:agClients,offers:agOffers,network:agNet,fin:agFin}[tab]||null; }
+  else if(role==="player"){ if(tab==="life") f=tabLife; }
+  else if(role==="president"){ f={home:presHome,money:presMoney,staff:presStaff,staff2:tabStaff,stadium:presStadium,board:presBoard,transfers:tabTransfers}[tab]||null; }
+  if(!f) f=BASE[tab];
+  if(!f) f=(role==="scout")?agHome:tabHome;
+  return function(){ return safe(f); };
+}
+window.gameTabs=function(role){
+  if(role==="coach") return [["home",IC.home,"Αρχική"],["inbox",IC.inbox,"Εισερχόμενα"],["squad",IC.squad,"Ομάδα"],["tactics",IC.ball,"Τακτική"],["training",IC.table,"Προπόνηση"],["transfers",IC.xfer,"Μεταγραφές"],["search",IC.search,"Σκάουτινγκ"],["fixtures",IC.table,"Πρόγραμμα"],["table",IC.table,"Βαθμολογία"],["staff",IC.user,"Προσωπικό"],["board",IC.user,"Διοίκηση"]];
+  if(role==="player") return [["home",IC.home,"Αρχική"],["me",IC.user,"Εγώ"],["life",IC.money,"Ζωή"],["training",IC.table,"Προπόνηση"],["matches",IC.ball,"Αγώνες"],["contract",IC.money,"Συμβόλαιο"],["table",IC.table,"Βαθμολογία"]];
+  if(role==="president") return [["home",IC.home,"Αρχική"],["money",IC.money,"Οικονομικά"],["staff",IC.user,"Προπονητής"],["transfers",IC.xfer,"Μεταγραφές"],["stadium",IC.squad,"Γήπεδο"],["board",IC.table,"Στόχοι"]];
+  if(role==="referee") return [["home",IC.home,"Αρχική"],["whistle",IC.ball,"Διαιτησία"],["stats",IC.table,"Αξιολογήσεις"]];
+  return [["home",IC.home,"Γραφείο"],["clients",IC.squad,"Πελάτες"],["offers",IC.inbox,"Προσφορές"],["network",IC.search,"Δίκτυο"],["fin",IC.money,"Ταμείο"]];
+};
+window.viewGame=function(){
+  var c=myClub(); if(!c||!S.career) return viewSplash();
+  ensureClub(c);
+  var tabs=gameTabs(S.career.role);
+  var has=false;
+  tabs.forEach(function(t){ if(t[0]===S.tab) has=true; });
+  if(!has) S.tab=tabs[0][0];
+  var fn=deepTab(S.career.role,S.tab);
+  var next=nextFixture();
+  var dateTxt=next?fmtDate(dateOfRound(S.league.round)):"Τέλος σεζόν";
+  return '<div class="game'+(DRAWER?" drawer":"")+'">'+
+  '<div class="rail">'+tabs.map(function(t){return '<button class="'+(S.tab===t[0]?"on":"")+'" data-a="tab" data-t="'+t[0]+'" title="'+t[2]+'">'+t[1]+'<span>'+t[2]+'</span></button>'}).join('')+'</div>'+
+  '<div class="main"><div class="top"><button class="iconbtn only-mobile" data-a="drawer">☰</button>'+crestOf(c,32)+
+  '<div class="ttl"><b>'+c.name+'</b><i>'+clubSub(c)+'</i></div>'+
+  '<div class="topdate">'+dateTxt+'</div>'+
+  '<button class="cont" data-a="continue">Συνέχεια</button></div>'+
+  '<div class="body scroll">'+fn()+'</div></div></div>';
+};
+window.viewRole=function(){
+  var roles=[["coach","Προπονητής","Ενδεκάδα, τακτική, προπόνηση, μεταγραφές, διοίκηση."],
+  ["player","Παίκτης","Καριέρα από τα 16, σχέσεις, περιουσία, εθνική."],
+  ["president","Πρόεδρος","Γήπεδο, εγκαταστάσεις, προπονητής, βιβλία."],
+  ["referee","Διαιτητής","Φάσεις, VAR, αξιολογήσεις, άνοδος κατηγορίας."],
+  ["scout","Ατζέντης","Πελάτες, προμήθειες, δίκτυο, διαπραγματεύσεις."]];
+  return '<div class="screen"><div class="top"><button class="iconbtn" data-a="home">'+IC.back+'</button>'+
+  '<div class="ttl"><b>Διάλεξε ρόλο</b><i>Football Legacy</i></div></div><div class="body scroll"><div class="list">'+
+  roles.map(function(r){return '<button class="item roleitem" data-a="pickrole" data-r="'+r[0]+'">'+roleFigure(r[0],86)+
+  '<div class="nm"><b>'+r[1]+'</b><i>'+r[2]+'</i></div><span class="ch">›</span></button>'}).join('')+
+  '</div></div></div>';
+};
+var _am=window.applyMatch;
+window.applyMatch=function(m,L){
+  _am(m,L);
+  try{ if(m&&m.userSide) window.LASTRES={hg:m.hg,ag:m.ag,side:m.userSide}; }catch(e){}
+};
+var _cont=window.continueGame;
+window.continueGame=function(){
+  var c=S.career; if(!c) return;
+  if(c.role==="scout"){ try{agentWeek();}catch(e){} c.week=(c.week||0)+1; render(); return; }
+  if(c.role==="player"){ try{lifeWeek();}catch(e){} _cont(); return; }
+  if(c.role==="president"){ try{presWeek();}catch(e){} _cont(); return; }
+  _cont();
+};
+var _md=window.matchDone;
+window.matchDone=function(){
+  var c=S.career;
+  _md();
+  try{ if(c&&c.role==="president") presAfterMatch(); }catch(e){}
+  render();
+};
+})();
+</script>
 </body>
 </html>
