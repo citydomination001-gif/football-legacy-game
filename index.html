@@ -3591,7 +3591,7 @@ function tabLife(){
   var L=lifeState(),p=myPlayer();
   if(!p) return '<div class="card">Δεν υπάρχει παίκτης.</div>';
   var ev=L.pending>=0?LEVENTS[L.pending]:null;
-  var h='';
+  var h='<div class="fmmhead"><div class="fmmtitle">Ζωή &amp; καριέρα<em>φήμη '+Math.round(L.fame)+'%</em></div></div>';
   if(ev){
     h+='<div class="card" style="border-color:#c9a227"><h3>'+ev.t+'</h3><div class="muted" style="margin-bottom:8px">'+ev.d+'</div>'+
     '<div class="list">'+ev.o.map(function(o,i){
@@ -3877,6 +3877,7 @@ window.viewGame=function(){
   '<button class="cont" data-a="continue">Συνέχεια</button></div>'+
   '<div class="body scroll">'+fn()+'</div></div></div>';
 };
+window.clubSub=function(c){ var r=S.career&&S.career.role; var lab=(r==="scout")?"Ατζέντης":T(r); return lab+" · "+S.league.name; };
 window.viewRole=function(){
   var roles=[["coach","Προπονητής","Ενδεκάδα, τακτική, προπόνηση, μεταγραφές, διοίκηση."],
   ["player","Παίκτης","Καριέρα από τα 16, σχέσεις, περιουσία, εθνική."],
