@@ -4852,7 +4852,21 @@ function continueGame(){
   if(S.league&&S.league.round>=S.league.fixtures.length){ endSeason(); return; }
   var f=nextFixture();
   if(!f){ endSeason(); return; }
-  if(c.role==="player"){ try{ lifeWeek(); }catch(e){} startPlayerMatch(); return; }
+  if(c.role==="player"){
+    try{ lifeWeek(); }catch(e){}
+    if(!c.promoted){
+      var yr=null;
+      try{ playRound(); }catch(e){}
+      try{ if(!c.youth) c.youth=initYouth(myClub()); yr=youthWeek(); }catch(e){}
+      c.week=(c.week||0)+1;
+      if(yr) toast("Ακαδημία "+yr.gf+"-"+yr.ga+" · βαθμ "+yr.rating.toFixed(1));
+      if(!c.promoted&&c.youth&&c.youth.apps>=3&&(c.youth.sum/c.youth.apps)>=6.9){ c.promoted=true; }
+      if(c.promoted){ toast("Προαγωγή στην πρώτη ομάδα!"); }
+      if(S.league&&S.league.round>=S.league.fixtures.length){ endSeason(); return; }
+      S.screen="game"; S.tab="me"; render(); return;
+    }
+    startPlayerMatch(); return;
+  }
   if(c.role==="president"){
     var p=presS();
     if(p.sold){ toast("Έχεις πουλήσει τον σύλλογο · διάλεξε νέο στην Ιδιοκτησία"); S.tab="estate"; render(); return; }
