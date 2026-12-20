@@ -4907,6 +4907,31 @@ document.addEventListener("click",function(e){
   var ay=clamp((py-20)/110*100,2,98);
   shotAim(ax,ay);
 });
+
+/* expose overrides to the app */
+window.gameTabs=gameTabs;
+window.viewGame=viewGame;
+window.continueGame=continueGame;
+window.tabLife=tabLife;
+window.tabGrowth=tabGrowth;
+window.viewCreatePlayer=viewCreatePlayer;
+window.startPlayerMatch=startPlayerMatch;
+window.playerMoment=playerMoment;
+window.viewPlayerMatch=viewPlayerMatch;
+window.viewShot=viewShot;
+window.finishPlayerMatch=finishPlayerMatch;
+window.presHome=presHome;
+window.presStaff=presStaff;
+window.presMoney=presMoney;
+window.presStadium=presStadium;
+window.presBoard=presBoard;
+window.presEstate=presEstate;
+window.presMarket=presMarket;
+window.presCabinet=presCabinet;
+window.presWeek=presWeek;
+window.lifeState=lifeState;
+window.avatarSVG=avatarSVG;
+window.buyLook=buyLook;
 })();
 </script>
 </body>
