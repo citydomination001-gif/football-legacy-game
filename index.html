@@ -4154,6 +4154,811 @@ window.matchDone=function(){
   try{ if(c&&c.role==="president") presAfterMatch(); }catch(e){}
   render();
 };
+/* ============================================================
+   v5 PATCH - President (Soccer Tycoon) + Player (Football Legacy)
+   ============================================================ */
+
+var DIFFS=[["easy","Εύκολο",0],["normal","Κανονικό",1],["hard","Δύσκολο",2],["elite","Ελίτ",3]];
+
+/* ---------------- president ---------------- */
+function presS(){
+  var p=presState();
+  if(p.cash==null) p.cash=0;
+  p.paid=p.paid||0; p.trophies=p.trophies||[]; p.offers=p.offers||[];
+  p.roles=p.roles||{}; p.market=p.market||null; p.sold=p.sold||false; p.gen=p.gen||0;
+  return p;
+}
+function clubWorthOf(cl){
+  if(!cl) return 0;
+  var squad=0; (cl.players||[]).forEach(function(x){ squad+=(x.value||0); });
+  return Math.round(squad*0.85+(cl.rep||cl.rating||55)*220000+((cl.fans||50)*55000)+3500000);
+}
+function clubWorth(){
+  var p=presS(), cl=myClub(); if(!cl) return 0;
+  var fac=0; Object.keys(p.fac||{}).forEach(function(k){ fac+=(p.fac[k]||1)*850000; });
+  var stad=((STAD[p.stad]||STAD[1]).cap||0)*110;
+  return Math.round((cl.balance||0)+clubWorthOf(cl)*0.92+stad+fac);
+}
+var PRES_ROLES=[["manager","Προπονητής","Επιλέγει ενδεκάδα και αποδίδει στο γήπεδο"],
+  ["headcoach","Προπονητής ανάπτυξης","Βελτιώνει τους παίκτες κάθε εβδομάδα"],
+  ["academy","Προπονητής ακαδημίας","Ανεβάζει την ποιότητα των νέων"],
+  ["physio","Φυσιοθεραπευτής","Μειώνει τραυματισμούς και χρόνο αποθεραπείας"],
+  ["headscout","Επικεφαλής σκάουτ","Καλύτερες αναφορές μεταγραφών"],
+  ["youthscout","Σκάουτ νέων","Φέρνει ταλέντα στην ακαδημία"],
+  ["commercial","Εμπορικός διευθυντής","Ανεβάζει έσοδα και χορηγίες"]];
+function presRoleCands(key){
+  var cl=myClub(), base=hash((cl.id||"x")+"|"+key+"|"+Math.floor((presS().week||0)/6));
+  var r=rng(base), out=[];
+  for(var i=0;i<3;i++){
+    var q=7+Math.floor(r()*13);
+    out.push({n:makeName(r,"en")||"Υποψήφιος",q:q,wage:Math.round(6000+q*2600)});
+  }
+  return out;
+}
+function presHireRole(key,idx){
+  var p=presS(), cl=myClub(), c=presRoleCands(key)[idx]; if(!c) return;
+  var sign=c.wage*6;
+  if(cl.balance<sign){ toast("Δεν φτάνουν τα χρήματα"); return; }
+  cl.balance-=sign;
+  p.roles[key]={n:c.n,q:c.q,wage:c.wage};
+  toast("Προσλήφθηκε: "+c.n);
+}
+function presFireRole(key){
+  var p=presS(), cl=myClub();
+  if(!p.roles[key]) return;
+  var comp=Math.round((p.roles[key].wage||0)*3);
+  cl.balance-=comp; p.roles[key]=null;
+  toast("Αποδέσμευση · αποζημίωση "+money(comp));
+}
+function presMarketGen(){
+  var p=presS(), cl=myClub();
+  if(p.market && p.market.w===(p.week||0)) return p.market;
+  var r=rng(hash((cl.id||"x")+"|mkt"+(p.week||0))), list=[];
+  var scout=p.roles.headscout?p.roles.headscout.q:6;
+  for(var i=0;i<7;i++){
+    var age=18+Math.floor(r()*14);
+    var ab=Math.round((cl.rating||60)-5+r()*14+scout*0.4);
+    var pos=["GK","DC","DL","DR","DM","MC","AM","FC"][Math.floor(r()*8)];
+    var val=valueOf(ab,age);
+    list.push({i:i,n:makeName(r,"en")||"Παίκτης",pos:pos,age:age,ab:ab,val:val,
+      price:Math.round(val*(1.15+r()*0.25)),wage:Math.round(val*0.008)+900,loan:false});
+  }
+  p.market={w:(p.week||0),list:list};
+  return p.market;
+}
+function presBuyTarget(i){
+  var p=presS(), cl=myClub(), m=presMarketGen(), x=m.list[i]; if(!x) return;
+  if(cl.balance<x.price){ toast("Χρειάζεσαι "+money(x.price)); return; }
+  cl.balance-=x.price;
+  var np={id:cl.id+"-b"+x.i+"-"+(p.week||0),n:x.n,pos:x.pos,age:x.age,ab:x.ab,pa:x.ab+2,
+    num:0,wage:x.wage,value:x.val,at:{},traits:[],injDays:0,fatigue:0,sharp:60,moraleV:62,
+    stats:{apps:0,goals:0,assists:0,ratingSum:0,avg:0},career:{apps:0,goals:0}};
+  cl.players.push(np);
+  try{ ensurePlayer(np,cl); }catch(e){}
+  m.list.splice(i,1);
+  toast("Αγορά: "+x.n+" · "+money(x.price));
+}
+function presLoanTarget(i){
+  var p=presS(), cl=myClub(), m=presMarketGen(), x=m.list[i]; if(!x) return;
+  var fee=Math.round(x.wage*4);
+  if(cl.balance<fee){ toast("Χρειάζεσαι "+money(fee)); return; }
+  cl.balance-=fee;
+  var np={id:cl.id+"-l"+x.i+"-"+(p.week||0),n:x.n,pos:x.pos,age:x.age,ab:x.ab,pa:x.ab+1,
+    num:0,wage:Math.round(x.wage*0.5),value:0,at:{},traits:[],injDays:0,fatigue:0,sharp:60,moraleV:60,
+    loan:true,stats:{apps:0,goals:0,assists:0,ratingSum:0,avg:0},career:{apps:0,goals:0}};
+  cl.players.push(np);
+  try{ ensurePlayer(np,cl); }catch(e){}
+  m.list.splice(i,1);
+  toast("Δανεικός: "+x.n);
+}
+function presSellList(){
+  var cl=myClub();
+  return (cl.players||[]).slice().sort(function(a,b){ return (b.value||0)-(a.value||0); }).slice(0,6);
+}
+function presSell(id){
+  var cl=myClub(), p=presS();
+  var idx=-1; cl.players.forEach(function(x,i){ if(x.id===id) idx=i; });
+  if(idx<0) return;
+  var pl=cl.players[idx];
+  var offer=Math.round((pl.value||0)*(0.9+Math.random()*0.45));
+  cl.players.splice(idx,1);
+  cl.balance+=offer; p.cash+=Math.round(offer*0.1);
+  toast("Πώληση "+pl.n+" · "+money(offer));
+}
+function presOffersRefresh(){
+  var p=presS(), cl=myClub();
+  if(p.sold) return;
+  var w=clubWorth();
+  if(w<6000000) return;
+  if(Math.random()<0.22 && p.offers.length<3){
+    var r=Math.random();
+    p.offers.push({v:Math.round(w*(1.02+r*0.4)),n:makeName(rng(hash(cl.id+"|"+p.week+"|buyer")),"en")+" group"});
+  }
+}
+function presAcceptOffer(i){
+  var p=presS(), o=p.offers[i]; if(!o) return;
+  p.cash+=Math.round(o.v*0.96); p.offers=[]; p.sold=true; p.lastSale=o.v;
+  toast("Πούλησες τον σύλλογο για "+money(o.v));
+  S.tab="estate";
+}
+function presEstate(){
+  var p=presS(), cl=myClub();
+  if(!cl) return '';
+  var w=clubWorth();
+  var h='<div class="fmmhead"><div class="fmmtitle">Ιδιοκτησία<em>αξία '+money(w)+'</em></div></div>';
+  h+='<div class="grid2"><div class="card"><h3>Ο σύλλογός σου</h3>'+
+    '<div class="field"><label>Αξία συλλόγου</label><b>'+money(w)+'</b></div>'+
+    '<div class="field"><label>Προσωπικά μετρητά</label><b>'+money(p.cash)+'</b></div>'+
+    '<div class="field"><label>Ταμείο συλλόγου</label><b>'+money(cl.balance)+'</b></div>'+
+    '<div class="field"><label>Τιμή εξαγοράς</label><b>'+money(p.paid||0)+'</b></div>'+
+    '<div class="field"><label>Καθαρό κέρδος</label><b class="'+((w-(p.paid||0))>=0?'good':'bad')+'">'+money(w-(p.paid||0))+'</b></div>'+
+    (p.sold?'<div class="note">Έχεις πουλήσει. Διάλεξε νέο σύλλογο παρακάτω.</div>':'')+'</div>';
+  h+='<div class="card"><h3>Προσφορές για τον σύλλογο</h3>';
+  if(p.sold) h+='<div class="muted">Ο σύλλογος έχει πουληθεί.</div>';
+  else if(!p.offers.length) h+='<div class="muted">Καμία προσφορά ακόμη. Ανέβασε αξία και έσοδα.</div>';
+  else h+=p.offers.map(function(o,i){
+    return '<div class="evt"><span style="flex:1">'+o.n+'<br><span class="muted">'+money(o.v)+'</span></span>'+
+      '<button class="pill ok" data-a="x_est_accept" data-i="'+i+'">Αποδοχή</button></div>';
+  }).join('');
+  h+='</div>';
+  h+='<div class="card"><h3>Αγορά συλλόγου</h3>';
+  var country=(S.league&&countryOf(S.league.cc))||null;
+  var comps=country?compsOf(country):[];
+  if(S.estComp==null) S.estComp=0;
+  h+='<div class="chips">'+comps.map(function(cp,i){
+    return '<button class="chip'+(S.estComp===i?' on':'')+'" data-a="x_est_comp" data-i="'+i+'">'+(cp.n||('Κατηγορία '+(i+1)))+'</button>';
+  }).join('')+'</div>';
+  if(country&&comps.length){
+    var L=null;
+    try{ L=buildLeague(country,comps[S.estComp]||comps[0]); }catch(e){ L=null; }
+    if(L){
+      var cur=S.clubId;
+      var cands=L.clubs.filter(function(c){ return c.id!==cur; }).slice(0,10);
+      h+=cands.map(function(c){
+        var price=Math.round(clubWorthOf(c)*1.08);
+        return '<div class="evt"><span style="flex:1">'+c.name+'<br><span class="muted">δύναμη '+c.rating+' · '+money(price)+'</span></span>'+
+          '<button class="pill'+(p.cash>=price?' accent':'')+'" data-a="x_est_buy" data-cc="'+country.cc+'" data-ci="'+S.estComp+'" data-id="'+c.id+'">Αγορά</button></div>';
+      }).join('');
+    }
+  }
+  h+='<div class="note">Πληρώνεις από τα προσωπικά σου μετρητά. Όσο ανεβαίνεις κατηγορία, τόσο μεγαλύτερος σύλλογος.</div></div>';
+  return h;
+}
+function presTakeover(cc,ci,id){
+  var p=presS();
+  var country=countryOf(cc); if(!country) { toast("Χώρα μη διαθέσιμη"); return; }
+  var comps=compsOf(country), cp=comps[Number(ci)]||comps[0];
+  var L=buildLeague(country,cp); ensureLeague(L);
+  var c=null; L.clubs.forEach(function(x){ if(x.id===id) c=x; });
+  if(!c){ toast("Ο σύλλογος δεν βρέθηκε"); return; }
+  var price=Math.round(clubWorthOf(c)*1.08);
+  if(p.cash<price){ toast("Χρειάζεσαι "+money(price-p.cash)+" ακόμη"); return; }
+  p.cash-=price; p.paid=price; p.sold=false; p.market=null; p.patience=65;
+  p.stad=1; p.build=null; p.seasonInc=0; p.seasonExp=0; p.prospects=[]; p.roles={}; p.offers=[];
+  S.league=L; S.clubId=c.id; S.career.clubId=c.id;
+  ensureClub(c); c.balance=Math.max(c.balance||0,Math.round(price*0.2));
+  toast("Ανέλαβες: "+c.name);
+  S.tab="home";
+}
+function presCabinet(){
+  var p=presS();
+  var h='<div class="fmmhead"><div class="fmmtitle">Τρόπαια<em>'+(p.trophies.length||0)+'</em></div></div>';
+  h+='<div class="card"><h3>Ντουλάπα</h3>';
+  if(!p.trophies.length) h+='<div class="muted">Κανένα τρόπαιο. Πρωτάθλημα ή κύπελλο φέρνει το πρώτο.</div>';
+  else h+=p.trophies.slice().reverse().map(function(t){
+    return '<div class="evt"><span style="flex:1">'+t.n+'<br><span class="muted">'+t.s+'</span></span><span class="pill ok">🏆</span></div>';
+  }).join('');
+  h+='</div>';
+  var sum={}; p.trophies.forEach(function(t){ sum[t.k]=(sum[t.k]||0)+1; });
+  h+='<div class="card"><h3>Σύνοψη</h3>'+Object.keys(sum).map(function(k){
+    return '<div class="field"><label>'+k+'</label><b>'+sum[k]+'</b></div>';
+  }).join('')+'</div>';
+  return h;
+}
+function presHome(){
+  var p=presS(), cl=myClub();
+  if(!cl) return '<div class="card">Δεν υπάρχει σύλλογος.</div>';
+  if(p.sacked) return '<div class="card"><h3>Αποδέσμευση</h3><div class="muted">Το διοικητικό συμβούλιο σε απέλυσε.</div><button class="btn primary" data-a="x_resetpres" style="margin-top:12px">Νέα θητεία</button></div>';
+  var st=sortedTable(S.league), rank=0;
+  st.forEach(function(r,i){ if(r.id===cl.id) rank=i+1; });
+  var fx=nextFixture(), opp=fx?clubById(fx.h===cl.id?fx.a:fx.h):null;
+  var w=clubWorth();
+  var h='<div class="grid2">';
+  h+='<div class="card"><h3>Σύλλογος</h3>'+
+    '<div class="field"><label>Θέση</label><b>'+rank+' / '+S.league.clubs.length+'</b></div>'+
+    '<div class="field"><label>Αξία</label><b>'+money(w)+'</b></div>'+
+    '<div class="field"><label>Ταμείο</label><b>'+money(cl.balance)+'</b></div>'+
+    '<div class="field"><label>Μετρητά</label><b>'+money(p.cash)+'</b></div>'+
+    '<div class="field"><label>Υπομονή διοίκησης</label><b>'+Math.round(p.patience)+'%</b></div>'+bar2(p.patience)+
+    '<div class="field"><label>Χωρητικότητα</label><b>'+STAD[p.stad].cap.toLocaleString("en-US")+'</b></div>'+
+    '<div class="field"><label>Προπονητής</label><b>'+(p.roles.manager?p.roles.manager.n+' · '+p.roles.manager.q+'/20':'—')+'</b></div></div>';
+  h+='<div class="card"><h3>Επόμενος αγώνας</h3>'+(fx&&opp?
+    '<div class="nextmatch">'+crestOf(cl,40)+'<div class="vs"><b>'+cl.name+'</b><span>vs</span><b>'+opp.name+'</b></div>'+crestOf(opp,40)+'</div>'+
+    (p.sold?'<div class="note">Έχεις πουλήσει τον σύλλογο. Διάλεξε νέο από την Ιδιοκτησία.</div>':'<button class="btn primary" data-a="prematch" style="margin-top:10px">Πριν τον αγώνα</button>'):'<div class="muted">Τέλος σεζόν.</div>')+
+    (p.build?'<div class="note">Γήπεδο υπό κατασκευή: '+p.build.left+' εβδομάδες.</div>':'')+'</div>';
+  h+='<div class="card"><h3>Προσωπικό</h3>'+
+    '<div class="field"><label>Θέσεις καλυμμένες</label><b>'+PRES_ROLES.filter(function(r){return p.roles[r[0]]}).length+' / '+PRES_ROLES.length+'</b></div>'+
+    '<button class="btn ghost" data-a="x_tab" data-t="staff" style="margin-top:8px">Διαχείριση προσωπικού</button></div>';
+  if(p.prospects.length) h+='<div class="card"><h3>Ακαδημία</h3>'+p.prospects.slice(0,4).map(function(x){
+    return '<div class="evt"><span style="flex:1">'+x.n+' · '+x.age+' ετών</span><span class="pill">δυναμικό '+x.pa+'</span></div>';
+  }).join('')+'</div>';
+  h+='</div>';
+  return h;
+}
+function presStaff(){
+  var p=presS(), h='';
+  h+='<div class="fmmhead"><div class="fmmtitle">Προσωπικό<em>'+PRES_ROLES.filter(function(r){return p.roles[r[0]]}).length+'/'+PRES_ROLES.length+'</em></div></div>';
+  h+=PRES_ROLES.map(function(r){
+    var cur=p.roles[r[0]], c=presRoleCands(r[0]);
+    return '<div class="card"><h3>'+r[1]+'</h3><div class="muted" style="margin-bottom:8px">'+r[2]+'</div>'+
+      (cur?'<div class="field"><label>Τρέχων</label><b>'+cur.n+' · '+cur.q+'/20</b></div><div class="field"><label>Μισθός</label><b>'+money(cur.wage)+'/εβδ.</b></div><button class="btn ghost" data-a="x_pr_fire" data-k="'+r[0]+'">Απόλυση</button>':
+        '<div class="muted">Κενή θέση.</div>')+
+      '<div style="margin-top:8px">'+c.map(function(x,i){
+        return '<div class="evt"><span style="flex:1">'+x.n+'<br><span class="muted">Ποιότητα '+x.q+'/20 · '+money(x.wage)+'/εβδ.</span></span>'+
+          '<button class="pill accent" data-a="x_pr_hire" data-k="'+r[0]+'" data-i="'+i+'">Πρόσληψη</button></div>';
+      }).join('')+'</div></div>';
+  }).join('');
+  return h;
+}
+function presMarket(){
+  var p=presS(), cl=myClub(), m=presMarketGen();
+  var h='<div class="fmmhead"><div class="fmmtitle">Μεταγραφές<em>ταμείο '+money(cl.balance)+'</em></div></div>';
+  h+='<div class="grid2"><div class="card"><h3>Στόχοι</h3>';
+  h+=m.list.map(function(x,i){
+    return '<div class="evt"><span style="flex:1">'+x.n+' · '+x.pos+' · '+x.age+'<br><span class="muted">ικανότητα '+x.ab+' · '+money(x.price)+' · μισθός '+money(x.wage)+'</span></span>'+
+      '<button class="pill accent" data-a="x_mk_buy" data-i="'+i+'">Αγορά</button>'+
+      '<button class="pill" data-a="x_mk_loan" data-i="'+i+'">Δανεικός</button></div>';
+  }).join('');
+  h+='</div>';
+  h+='<div class="card"><h3>Πωλήσεις</h3>'+presSellList().map(function(pl){
+    return '<div class="evt"><span style="flex:1">'+pl.n+' · '+pl.pos+' · '+pl.age+'<br><span class="muted">αξία '+money(pl.value||0)+'</span></span>'+
+      '<button class="pill" data-a="x_mk_sell" data-id="'+pl.id+'">Πώληση</button></div>';
+  }).join('')+'<div class="note">Οι προσφορές πώλησης βγαίνουν τυχαία γύρω στην αξία του παίκτη.</div></div></div>';
+  return h;
+}
+function presWeek(){
+  var c=S.career,p=presS(),cl=myClub();
+  if(!cl) return;
+  p.week=(p.week||0)+1;
+  if(p.build){
+    var pay=Math.round(p.build.cost/p.build.total);
+    cl.balance-=pay; p.seasonExp+=pay;
+    p.ledger.unshift({w:p.week,t:"Δόση γηπέδου",v:-pay});
+    p.build.left--;
+    if(p.build.left<=0){ p.stad=p.build.to; p.build=null; toast("Ολοκληρώθηκε το γήπεδο"); }
+  }
+  var st=sortedTable(S.league), rank=0;
+  st.forEach(function(r,i){ if(r.id===cl.id) rank=i+1; });
+  var cap=STAD[p.stad].cap;
+  var posBonus=rank?Math.max(0,(S.league.clubs.length-rank)):0;
+  var att=Math.round(cap*clamp(0.45+posBonus*0.012+cl.fans/300,0.3,0.99)*clamp(1.2-p.ticket/140,0.55,1.05));
+  var gate=att*p.ticket;
+  var tv=Math.round(90000+cl.rep*1500+posBonus*7000);
+  var comm=p.roles.commercial?p.roles.commercial.q:0;
+  var merch=Math.round(p.fac.shop*22000+cl.fans*250+comm*9000);
+  var spons=Math.round((c.sponsorValue||0)/52);
+  var wages=cl.players.reduce(function(s,x){return s+(x.wage||0)},0);
+  var staffC=0;
+  Object.keys(p.roles||{}).forEach(function(k){ if(p.roles[k]) staffC+=p.roles[k].wage; });
+  var upkeep=p.stad*18000+(p.fac.train+p.fac.youth+p.fac.shop+p.fac.medical+p.fac.corp)*7000;
+  var inc=gate+tv+merch+spons, exp=wages+staffC+upkeep;
+  cl.balance+=inc-exp;
+  p.seasonInc+=inc; p.seasonExp+=exp;
+  p.ledger.unshift({w:p.week,t:"Έσοδα",v:inc});
+  p.ledger.unshift({w:p.week,t:"Έξοδα",v:-exp});
+  if(p.ledger.length>40) p.ledger=p.ledger.slice(0,40);
+  if(cl.balance<0) p.patience=clamp(p.patience-2,0,100);
+  if(p.fac.youth>=2&&p.week%6===0){
+    var r=rng(hash(cl.id+"|y"+p.week));
+    var nm=makeName(r,"en")||"Νέος";
+    var ac=p.roles.academy?p.roles.academy.q:0;
+    p.prospects.unshift({n:nm,age:16+Math.floor(r()*3),pa:clamp(50+p.fac.youth*5+Math.floor(r()*14)+Math.round(ac*0.8),45,95)});
+    if(p.prospects.length>6) p.prospects=p.prospects.slice(0,6);
+  }
+  if(p.roles.physio){
+    cl.players.forEach(function(x){ if(x.injDays>0) x.injDays=Math.max(0,x.injDays-2); });
+  }
+  presOffersRefresh();
+  if(c.role==="president"){
+    var L=S.league;
+    if(L&&L.round>=L.fixtures.length-1&&p.awardSeason!==(c.season+"|pres")){
+      p.awardSeason=c.season+"|pres";
+      var top=sortedTable(L)[0];
+      if(top&&top.id===cl.id){ p.trophies.push({n:"Πρωτάθλημα · "+L.name,s:c.season,k:"Πρωταθλήματα"}); toast("Πρωταθλητής!"); }
+    }
+  }
+}
+
+/* ---------------- player ---------------- */
+var LOOK_H=["#20242f","#5a3a1e","#d9c07a","#b03a2e","#e8e8ee"];
+var LOOK_HN=["Μαύρα","Καστανά","Ξανθά","Κόκκινα","Λευκά"];
+var LOOK_HC=[0,2000,4000,6000,8000];
+var LOOK_BO=["#7b4dff","#3ddc84","#ff5252","#f2c94c"];
+var LOOK_BON=["Μοβ","Πράσινα","Κόκκινα","Χρυσά"];
+var LOOK_BOC=[0,3000,3000,9000];
+function lifeState(){
+  var c=S.career; c.ext=c.ext||{};
+  if(!c.ext.life){
+    c.ext.life={cash:40000,fame:8,rel:{team:60,coach:55,family:75,agent:50,fans:15,press:50},
+      assets:[],sponsors:[],pending:-1,log:[],week:0,caps:0,ntGoals:0,married:false,kids:0,
+      cost:0,income:0,look:{hair:0,beard:0,tattoo:0,boots:0,num:9}};
+  }
+  var L=c.ext.life;
+  L.rel=L.rel||{}; if(L.rel.press==null) L.rel.press=50;
+  L.look=L.look||{hair:0,beard:0,tattoo:0,boots:0,num:9};
+  return L;
+}
+try{ LASSETS.push({k:"pet",n:"Κατοικίδιο",cost:15000,inc:0,up:400,fame:1}); }catch(e){}
+try{ LASSETS.push({k:"villa",n:"Βίλα",cost:1500000,inc:0,up:3500,fame:4}); }catch(e){}
+
+function avatarSVG(look){
+  look=look||{};
+  var hair=LOOK_H[look.hair||0]||LOOK_H[0];
+  var beard=look.beard||0, tat=look.tattoo||0, boots=LOOK_BO[look.boots||0]||LOOK_BO[0];
+  var s='<svg viewBox="0 0 120 160" style="width:100px;height:auto;display:block">';
+  s+='<rect x="4" y="0" width="112" height="160" rx="12" fill="#111827"/>';
+  s+='<path d="M30 72 L44 60 L76 60 L90 72 L84 122 L36 122 Z" fill="#7b4dff"/>';
+  s+='<text x="60" y="103" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">'+(look.num||9)+'</text>';
+  s+='<circle cx="60" cy="42" r="17" fill="#e8c39e"/>';
+  s+='<path d="M42 38 Q60 16 78 38 Q60 27 42 38" fill="'+hair+'"/>';
+  if(beard===1) s+='<path d="M47 49 Q60 58 73 49 L71 55 Q60 62 49 55 Z" fill="#20242f"/>';
+  if(beard===2) s+='<path d="M45 47 Q60 66 75 47 L73 58 Q60 70 47 58 Z" fill="#20242f"/>';
+  if(tat>0) s+='<rect x="35" y="85" width="6" height="13" rx="2" fill="#2f6f8f"/>';
+  if(tat>1) s+='<rect x="79" y="85" width="6" height="13" rx="2" fill="#2f6f8f"/>';
+  s+='<rect x="46" y="122" width="10" height="28" fill="#f0e6d2"/><rect x="64" y="122" width="10" height="28" fill="#f0e6d2"/>';
+  s+='<rect x="44" y="146" width="15" height="7" rx="2" fill="'+boots+'"/><rect x="61" y="146" width="15" height="7" rx="2" fill="'+boots+'"/>';
+  s+='</svg>';
+  return s;
+}
+function buyLook(t,i){
+  var L=lifeState(); i=Number(i);
+  if(t==="hair"){ var cst=LOOK_HC[i]||0; if(L.cash<cst){ toast("Δεν φτάνουν τα χρήματα"); return; } L.cash-=cst; L.look.hair=i; toast("Νέο look: "+LOOK_HN[i]); }
+  else if(t==="boots"){ var c2=LOOK_BOC[i]||0; if(L.cash<c2){ toast("Δεν φτάνουν τα χρήματα"); return; } L.cash-=c2; L.look.boots=i; toast("Νέα παπούτσια"); }
+  else if(t==="beard"){ var c3=[0,3000,5000][i]||0; if(L.cash<c3){ toast("Δεν φτάνουν τα χρήματα"); return; } L.cash-=c3; L.look.beard=i; toast("Νέα εμφάνιση"); }
+  else if(t==="tattoo"){ var c4=[0,7000,12000][i]||0; if(L.cash<c4){ toast("Δεν φτάνουν τα χρήματα"); return; } L.cash-=c4; L.look.tattoo=i; toast("Νέο τατουάζ"); }
+  else if(t==="num"){ L.look.num=clamp((L.look.num||9)+i,1,99); }
+}
+
+function viewCreatePlayer(){
+  var pos=S.newPos||"FC";
+  var diff=(S.newDiff==null?1:S.newDiff);
+  return '<div class="screen">'+topBar("Νέος παίκτης","club")+'<div class="body scroll">'+
+  '<div class="card"><h3>Όνομα</h3><input id="pname" value="Νίκος Παπαδόπουλος" style="width:100%;background:#1b2336;color:#e9edf7;border:1px solid #2a3450;border-radius:10px;padding:12px;font-size:15px"></div>'+
+  '<div class="card"><h3>Θέση</h3><div class="tabs">'+["GK","DC","DL","DR","DM","MC","AM","FC"].map(function(p){return '<button class="tab'+(pos===p?" on":"")+'" data-a="setpos" data-p="'+p+'">'+p+'</button>'}).join('')+'</div></div>'+
+  '<div class="card"><h3>Δυσκολία</h3><div class="chips">'+DIFFS.map(function(d){return '<button class="chip'+(diff===d[2]?' on':'')+'" data-a="x_diff" data-v="'+d[2]+'">'+d[1]+'</button>'}).join('')+'</div><div class="muted" style="margin-top:6px">Επηρεάζει τερματοφύλακες και πίεση.</div></div>'+
+  '<div class="card"><h3>Ιδιότητα</h3><div class="muted">16 χρονών, ακαδημία. Ξεκινάς με δυναμικό που κρύβεται· ο προπονητής νέων το βλέπει, εσύ όχι.</div></div>'+
+  '<div class="card"><button class="btn primary" data-a="startPlayer">Δημιουργία καριέρας</button></div></div></div>';
+}
+
+function startPlayerMatch(){
+  var c=S.career,club=myClub(),p=myPlayer();
+  var f=nextFixture(); if(!f||!p) return;
+  var opp=clubById(f.h===club.id?f.a:f.h);
+  var playing=c.promoted&&(p.injDays||0)===0&&(Math.random()<0.88);
+  if(c.diff==null) c.diff=(S.newDiff==null?1:S.newDiff);
+  S.pmatch={opp:opp.name,home:f.h===club.id,idx:0,goals:0,assists:0,rating:6.4,playing:playing,
+    moments:playing?[
+      {q:"Είσαι μέσα στην περιοχή, συμπαίκτης ανοιχτός αριστερά.",o:[["Σουτ","shoot"],["Πάσα","pass"]]},
+      {q:"Αντεπίθεση, έχεις χώρο μπροστά σου.",o:[["Ντρίμπλα","dribble"],["Μακρινό σουτ","long"]]},
+      {q:"Στατική φάση, η μπάλα φτάνει σε σένα στο δεύτερο δοκάρι.",o:[["Κεφαλιά","head"],["Γύρισμα","pass"]]}
+    ]:[]};
+  S.shot=null;
+  S.screen="pmatch"; render();
+}
+function playerMoment(v){
+  var m=S.pmatch; if(!m) return;
+  if(v==="shoot"||v==="long"||v==="head"){ shotStart(v); return; }
+  var r=Math.random(), txt="";
+  if(v==="pass"){
+    if(r<0.45){ m.rating+=0.35; m.assists=(m.assists||0)+1; txt="Ασίστ! Ο συμπαίκτης σκόραρε."; }
+    else if(r<0.8){ m.rating+=0.1; txt="Καλή κυκλοφορία."; }
+    else { m.rating-=0.15; txt="Η πάσα κόπηκε."; }
+  } else {
+    if(r<0.4){ m.rating+=0.25; txt="Πέρασες τον αντίπαλο."; }
+    else { m.rating-=0.2; txt="Έχασες τη μπάλα."; }
+  }
+  m.last=txt; m.idx++;
+  if(m.idx>=m.moments.length) m.done=true;
+  render();
+}
+function shotStart(kind){
+  S.shot={kind:kind,x:50,y:52,contact:"mid",pw:0,dir:1,raf:null,res:null};
+  render();
+  startPwLoop();
+}
+function shotAim(x,y){
+  if(!S.shot||S.shot.res) return;
+  S.shot.x=clamp(x,2,98); S.shot.y=clamp(y,2,98);
+  render();
+}
+function shotContact(c){ if(S.shot&&!S.shot.res){ S.shot.contact=c; render(); } }
+function startPwLoop(){
+  var s=S.shot; if(!s) return;
+  function step(){
+    if(!S.shot||S.shot!==s||s.res) return;
+    s.pw+=2.6*s.dir;
+    if(s.pw>=100){ s.pw=100; s.dir=-1; }
+    if(s.pw<=0){ s.pw=0; s.dir=1; }
+    var el=document.getElementById("pwmarker");
+    if(el) el.style.left=s.pw+"%";
+    s.raf=requestAnimationFrame(step);
+  }
+  s.raf=requestAnimationFrame(step);
+}
+function shotFire(){
+  var s=S.shot; if(!s||s.res) return;
+  if(s.raf) cancelAnimationFrame(s.raf); s.raf=null;
+  shotResolve(); render();
+}
+function shotResolve(){
+  var s=S.shot,p=myPlayer(),m=S.pmatch; if(!s||!p||!m) return;
+  var at=p.at||{};
+  var skill=(((at.Finishing||10)*0.62+(at.Technique||10)*0.38)/20);
+  var gx=Math.abs(s.x-50)/50, gy=Math.abs(s.y-50)/50;
+  var corner=gx*0.65+gy*0.35;
+  var cb=0;
+  if(s.kind==="head"){ cb=(s.contact==="mid"?0.06:(s.contact==="in"?0.01:-0.04)); }
+  else { cb=(s.contact==="in"?0.07:(s.contact==="out"?-0.03:0.03)); }
+  var ideal=(s.kind==="long"?86:(s.kind==="head"?58:72));
+  var pwScore=clamp(1-Math.abs(s.pw-ideal)/55,0,1);
+  var diff=(S.career.diff==null?1:S.career.diff);
+  var keeper=0.34+diff*0.07;
+  var chance=clamp(skill*0.46+pwScore*0.3+cb+0.18-corner*0.5-keeper*0.22,0.04,0.92);
+  var roll=Math.random();
+  p.stats=p.stats||{};
+  p.stats.shots=(p.stats.shots||0)+1;
+  if(roll<chance){
+    m.goals++; m.rating+=1.1; p.stats.onTarget=(p.stats.onTarget||0)+1;
+    s.res={ok:true,t:"ΓΚΟΛ! Η μπάλα στα δίχτυα."};
+  } else if(roll<chance+0.33){
+    m.rating+=0.15; p.stats.onTarget=(p.stats.onTarget||0)+1;
+    s.res={ok:false,t:"Ο τερματοφύλακας απέκρουσε."};
+  } else {
+    m.rating-=0.15;
+    s.res={ok:false,t:"Άουτ. Η στόχευση ή η δύναμη δεν βγήκαν."};
+  }
+  m.last=s.res.t;
+}
+
+function viewShot(m){
+  var s=S.shot;
+  var lab=(s.kind==="head"?"Κεφαλιά":(s.kind==="long"?"Μακρινό σουτ":"Σουτ στην περιοχή"));
+  var gx=(30+240*(s.x/100)).toFixed(1), gy=(20+110*(s.y/100)).toFixed(1);
+  var svg='<svg data-shot="aim" viewBox="0 0 300 190" style="width:100%;height:auto;display:block;touch-action:none;border-radius:12px">';
+  svg+='<rect x="0" y="0" width="300" height="190" fill="#0d1424"/>';
+  svg+='<rect x="0" y="118" width="300" height="72" fill="#12452a"/>';
+  svg+='<rect x="30" y="20" width="240" height="110" fill="#0f1a2c" stroke="#e9edf7" stroke-width="4"/>';
+  svg+='<path d="M80 20 L80 130 M130 20 L130 130 M180 20 L180 130 M230 20 L230 130" stroke="#2a3450" stroke-width="1"/>';
+  svg+='<path d="M30 42 L270 42 M30 65 L270 65 M30 88 L270 88 M30 111 L270 111" stroke="#2a3450" stroke-width="1"/>';
+  svg+='<rect x="138" y="62" width="24" height="34" rx="4" fill="#f2c94c"/>';
+  svg+='<circle cx="'+gx+'" cy="'+gy+'" r="8" fill="none" stroke="#a181ff" stroke-width="3"/>';
+  svg+='<circle cx="'+gx+'" cy="'+gy+'" r="2" fill="#a181ff"/>';
+  svg+='</svg>';
+  var h='<div class="screen">'+topBar("Φάση · "+m.opp,"game")+'<div class="body scroll">';
+  h+='<div class="card"><div class="spread"><h3 style="margin:0">'+lab+'</h3><span class="pill">Βαθμ '+m.rating.toFixed(1)+'</span></div>';
+  h+=svg;
+  if(s.res){
+    h+='<div style="margin-top:10px;padding:12px;border-radius:12px;border:1px solid '+(s.res.ok?'#3ddc84':'#2a3450')+';background:#111827">';
+    h+='<b style="font-size:15px;color:'+(s.res.ok?'#3ddc84':'#e9edf7')+'">'+(s.res.ok?'ΓΚΟΛ':'Χάθηκε')+'</b>';
+    h+='<div class="muted" style="margin-top:4px">'+s.res.t+'</div></div>';
+    h+='<button class="btn primary" data-a="x_shotnext" style="margin-top:12px">Συνέχεια</button>';
+  } else {
+    h+='<div class="note">Πάτησε στο τέρμα για στόχευση. Πιο κοντά στη γωνία, πιο δύσκολο.</div>';
+    h+='<h3 style="margin:14px 0 6px">Σημείο επαφής</h3><div class="chips">';
+    h+=[['in','Εσωτερικό'],['mid','Κέντρο'],['out','Εξωτερικό']].map(function(c){
+      return '<button class="chip'+(s.contact===c[0]?' on':'')+'" data-a="x_shotc" data-v="'+c[0]+'">'+c[1]+'</button>';
+    }).join('');
+    h+='</div>';
+    h+='<h3 style="margin:14px 0 6px">Δύναμη</h3>';
+    h+='<div style="position:relative;height:26px;border-radius:13px;background:#1b2336;border:1px solid #2a3450;overflow:hidden">';
+    h+='<div style="position:absolute;left:0;top:0;bottom:0;right:0;background:linear-gradient(90deg,#3ddc84,#f2c94c,#ff5252);opacity:.35"></div>';
+    h+='<div id="pwmarker" style="position:absolute;top:-2px;bottom:-2px;left:'+s.pw+'%;width:4px;background:#ffffff"></div></div>';
+    h+='<button class="btn primary" data-a="x_shotfire" style="margin-top:12px">ΣΟΥΤ</button>';
+  }
+  h+='</div></div></div>';
+  return h;
+}
+function viewPlayerMatch(){
+  var m=S.pmatch; if(!m) return tabHome();
+  if(!m.playing){
+    return '<div class="screen">'+topBar("Αγώνας","game")+'<div class="body scroll"><div class="card"><h3>Δεν επιλέχθηκες</h3>'+
+    '<div class="muted">Ο προπονητής δεν σε έβαλε. Δούλεψε στην προπόνηση και περίμενε την ευκαιρία.</div>'+
+    '<button class="btn primary" data-a="pmdone" style="margin-top:12px">Συνέχεια</button></div></div></div>';
+  }
+  if(S.shot) return viewShot(m);
+  if(m.done){
+    return '<div class="screen">'+topBar("Τελικό","game")+'<div class="body scroll"><div class="card">'+
+    '<div class="score"><div class="n">'+m.rating.toFixed(1)+'</div></div>'+
+    '<div class="muted">Βαθμολογία · '+m.goals+' γκολ · '+(m.assists||0)+' ασίστ</div>'+
+    '<div style="margin-top:10px">'+m.last+'</div>'+
+    '<button class="btn primary" data-a="pmdone" style="margin-top:12px">Συνέχεια</button></div></div></div>';
+  }
+  var mom=m.moments[m.idx];
+  return '<div class="screen">'+topBar("Αγώνας · "+m.opp,"game")+'<div class="body scroll">'+
+  '<div class="card"><div class="spread"><h3 style="margin:0">Στιγμή '+(m.idx+1)+'/'+m.moments.length+'</h3><span class="pill">Βαθμ '+m.rating.toFixed(1)+'</span></div>'+
+  '<div style="line-height:1.6;margin-top:10px">'+mom.q+'</div>'+
+  '<div class="row" style="margin-top:14px">'+mom.o.map(function(o){return '<button class="btn primary" data-a="pmoment" data-v="'+o[1]+'" style="flex:1">'+o[0]+'</button>'}).join('')+'</div>'+
+  '</div></div></div>';
+}
+function finishPlayerMatch(){
+  var c=S.career,p=myPlayer(),club=myClub(),L=S.league,m=S.pmatch;
+  if(!m) return;
+  p.career=p.career||{}; p.stats=p.stats||{};
+  if(m.playing){
+    p.stats.apps=(p.stats.apps||0)+1; p.career.apps=(p.career.apps||0)+1;
+    p.stats.goals=(p.stats.goals||0)+m.goals; p.career.goals=(p.career.goals||0)+m.goals;
+    p.stats.assists=(p.stats.assists||0)+(m.assists||0); p.career.assists=(p.career.assists||0)+(m.assists||0);
+    p.stats.ratingSum=(p.stats.ratingSum||0)+m.rating; p.stats.avg=p.stats.ratingSum/p.stats.apps;
+    p.fatigue=clamp((p.fatigue||0)+16,0,100); p.moraleV=clamp((p.moraleV||50)+(m.rating>7?4:-2),10,99);
+    p.sp=(p.sp||0)+(m.rating>7.6?3:(m.rating>6.8?2:1));
+    if(m.rating>7.4&&p.ab<p.pa&&Math.random()<0.6) p.ab++;
+    c.myLog=c.myLog||[]; c.myLog.push({date:fmtDate(dateOfRound(L.round)),opp:m.opp,comp:L.name,rating:m.rating});
+  }
+  L.fixtures[L.round].forEach(function(fx){
+    var H=clubById(fx.h),A=clubById(fx.a); ensureClub(H); ensureClub(A);
+    var mm=simFull(initMatch(H,A)); applyMatch(mm,L);
+  });
+  L.round++;
+  var ended=(L.round>=L.fixtures.length);
+  if(ended){
+    try{
+      var top=sortedTable(L)[0];
+      p.career.trophies=p.career.trophies||[];
+      if(top&&top.id===club.id&&c.awardSeason!==c.season){
+        p.career.trophies.push({n:"Πρωτάθλημα · "+L.name,s:c.season});
+        c.awardSeason=c.season; toast("Πρωταθλητής!");
+      }
+      if((p.stats.goals||0)>=15&&c.potySeason!==c.season){
+        p.career.poty=(p.career.poty||0)+1; c.potySeason=c.season;
+        p.career.trophies.push({n:"Παίκτης της χρονιάς",s:c.season});
+        toast("Παίκτης της χρονιάς!");
+      }
+    }catch(e){}
+  }
+  S.pmatch=null; S.shot=null; S.screen="game"; S.tab="me";
+  if(ended){ endSeason(); return; }
+  render();
+}
+function tabGrowth(){
+  var p=myPlayer(),c=S.career; if(!p) return '<div class="card">Δεν υπάρχει παίκτης.</div>';
+  p.at=p.at||{};
+  var sp=p.sp||0;
+  var attrs=[["Finishing","Τελείωση"],["Passing","Πάσα"],["Dribbling","Ντρίμπλα"],["Technique","Τεχνική"],["LongShots","Μακρινά σουτ"],["Pace","Ταχύτητα"],["Stamina","Αντοχή"],["Decisions","Αποφάσεις"]];
+  var h='<div class="fmmhead"><div class="fmmtitle">Εξέλιξη<em>'+sp+' '+(sp===1?'πόντος':'πόντοι')+'</em></div></div>';
+  h+='<div class="card"><h3>Πόντοι δεξιότητας</h3><div class="muted" style="margin-bottom:8px">Κερδίζεις πόντους με καλές εμφανίσεις. Ένας πόντος δίνει +1.</div>';
+  h+=attrs.map(function(a){
+    var val=(p.at[a[0]]||1);
+    var ctrl=(val>=20)?'<span class="pill ok">max</span>':('<button class="pill'+(sp>0?' accent':'')+'" data-a="x_spend" data-k="'+a[0]+'">+1</button>');
+    return '<div class="evt"><span style="flex:1">'+a[1]+'</span><b style="width:34px;text-align:center">'+val+'</b>'+ctrl+'</div>';
+  }).join('')+'</div>';
+  h+='<div class="card"><h3>Θέσεις</h3><div class="muted" style="margin-bottom:8px">Νέα θέση κοστίζει 5 πόντους.</div><div class="chips">';
+  var owned=(p.altPos||[]);
+  h+=['GK','DC','DL','DR','DM','MC','AM','FC'].map(function(pos){
+    var has=(pos===p.pos)||owned.indexOf(pos)>=0;
+    return '<button class="chip'+(has?' on':'')+'" '+(has?'data-a="x_none"':'data-a="x_newpos" data-p="'+pos+'"')+'>'+pos+'</button>';
+  }).join('');
+  h+='</div></div>';
+  var car=p.career||{}, tr=car.trophies||[];
+  h+='<div class="grid2"><div class="card"><h3>Κληρονομιά</h3>';
+  h+='<div class="field"><label>Συμμετοχές</label><b>'+(car.apps||0)+'</b></div>';
+  h+='<div class="field"><label>Γκολ</label><b>'+(car.goals||0)+'</b></div>';
+  h+='<div class="field"><label>Ασίστ</label><b>'+(car.assists||0)+'</b></div>';
+  h+='<div class="field"><label>Παίκτης της χρονιάς</label><b>'+(car.poty||0)+'x</b></div>';
+  h+='<div class="field"><label>Εθνική</label><b>'+(lifeState().caps||0)+' συμ.</b></div></div>';
+  h+='<div class="card"><h3>Τρόπαια</h3>';
+  h+=(tr.length?tr.slice().reverse().map(function(t){
+     return '<div class="evt"><span style="flex:1">'+t.n+'</span><span class="muted">'+t.s+'</span></div>';
+   }).join(''):'<div class="muted">Άδεια ντουλάπα.</div>');
+  h+='</div></div>';
+  return h;
+}
+
+function tabLife(){
+  var L=lifeState(),p=myPlayer();
+  if(!p) return '<div class="card">Δεν υπάρχει παίκτης.</div>';
+  var ev=L.pending>=0?LEVENTS[L.pending]:null;
+  var h='<div class="fmmhead"><div class="fmmtitle">Ζωή &amp; καριέρα<em>φήμη '+Math.round(L.fame)+'%</em></div></div>';
+  h+='<div class="grid2"><div class="card"><h3>Εμφάνιση</h3><div class="row" style="gap:12px;align-items:flex-start">'+avatarSVG(L.look)+'<div style="flex:1">';
+  h+='<div class="field"><label>Φανέλα</label><b>#'+(L.look.num||9)+'</b></div>';
+  h+='<div class="field"><label>Μαλλιά</label><b>'+LOOK_HN[L.look.hair||0]+'</b></div>';
+  h+='<div class="field"><label>Παπούτσια</label><b>'+LOOK_BON[L.look.boots||0]+'</b></div>';
+  h+='<div class="row"><button class="chip" data-a="x_look" data-t="num" data-i="-1">−</button><button class="chip" data-a="x_look" data-t="num" data-i="1">+</button></div>';
+  h+='</div></div></div>';
+  h+='<div class="card"><h3>Ζωή</h3>';
+  h+='<div class="field"><label>Μετρητά</label><b>'+money(L.cash)+'</b></div>';
+  h+='<div class="field"><label>Εβδομαδιαία έσοδα</label><b>'+money(L.income)+'</b></div>';
+  h+='<div class="field"><label>Έξοδα</label><b>'+money(L.cost)+'</b></div>';
+  h+='<div class="field"><label>Εθνική</label><b>'+L.caps+' συμ. · '+L.ntGoals+' γκολ</b></div>';
+  h+='<div class="field"><label>Οικογένεια</label><b>'+(L.married?(L.kids?L.kids+' παιδιά':'Παντρεμένος'):'Άγαμος')+'</b></div>';
+  h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-a="x_marry">Γάμος · €20k</button><button class="chip" data-a="x_kid">Παιδί</button></div></div></div>';
+  if(ev){
+    h+='<div class="card" style="border-color:#c9a227"><h3>'+ev.t+'</h3><div class="muted" style="margin-bottom:8px">'+ev.d+'</div><div class="list">';
+    h+=ev.o.map(function(o,i){ return '<button class="item" data-a="x_lifeopt" data-i="'+i+'"><div class="nm"><b>'+o.l+'</b></div></button>'; }).join('');
+    h+='</div></div>';
+  }
+  h+='<div class="card"><h3>Σχέσεις</h3>';
+  h+=['team','coach','fans','press','agent','family'].map(function(k){
+    var lab={team:'Συμπαίκτες',coach:'Προπονητής',fans:'Οπαδοί',press:'Τύπος',agent:'Μάνατζερ',family:'Οικογένεια'}[k];
+    return '<div class="field"><label>'+lab+'</label><b>'+Math.round(L.rel[k]||0)+'</b></div>'+bar2(L.rel[k]||0);
+  }).join('');
+  h+='</div>';
+  h+='<div class="card"><h3>Στυλ</h3>';
+  h+='<div class="muted" style="margin-bottom:6px">Μαλλιά</div><div class="chips">';
+  h+=LOOK_HN.map(function(n,i){ return '<button class="chip'+(L.look.hair===i?' on':'')+'" data-a="x_look" data-t="hair" data-i="'+i+'">'+n+'</button>'; }).join('')+'</div>';
+  h+='<div class="muted" style="margin:8px 0 6px">Γένια</div><div class="chips">';
+  h+=['Καθαρό','Αποτυπωμένο','Γενειάδα'].map(function(n,i){ return '<button class="chip'+(L.look.beard===i?' on':'')+'" data-a="x_look" data-t="beard" data-i="'+i+'">'+n+'</button>'; }).join('')+'</div>';
+  h+='<div class="muted" style="margin:8px 0 6px">Τατουάζ</div><div class="chips">';
+  h+=['Κανένα','Μπράτσο','Πλήρες'].map(function(n,i){ return '<button class="chip'+(L.look.tattoo===i?' on':'')+'" data-a="x_look" data-t="tattoo" data-i="'+i+'">'+n+'</button>'; }).join('')+'</div>';
+  h+='<div class="muted" style="margin:8px 0 6px">Παπούτσια</div><div class="chips">';
+  h+=LOOK_BON.map(function(n,i){ return '<button class="chip'+(L.look.boots===i?' on':'')+'" data-a="x_look" data-t="boots" data-i="'+i+'">'+n+'</button>'; }).join('')+'</div>';
+  h+='</div>';
+  h+='<div class="card"><h3>Περιουσία</h3><div class="grid2">';
+  h+=LASSETS.map(function(a){
+    var own=L.assets.some(function(x){return x.k===a.k});
+    return '<div class="evt"><span style="flex:1">'+a.n+'<br><span class="muted">'+money(a.cost)+(a.inc?' · +'+money(a.inc)+'/εβδ.':'')+'</span></span>'+(own?'<span class="pill ok">δικό σου</span>':'<button class="pill accent" data-a="x_buy" data-k="'+a.k+'">Αγορά</button>')+'</div>';
+  }).join('');
+  h+='</div></div>';
+  h+='<div class="card"><h3>Χορηγοί</h3>';
+  h+=LSPONS.map(function(s){
+    var own=L.sponsors.some(function(x){return x.n===s.n});
+    return '<div class="evt"><span style="flex:1">'+s.n+'<br><span class="muted">'+money(s.v)+'/εβδ. · φήμη '+s.need+'%</span></span>'+(own?'<span class="pill ok">ενεργή</span>':'<button class="pill" data-a="x_spons" data-n="'+s.n+'">Υπογραφή</button>')+'</div>';
+  }).join('');
+  h+='</div>';
+  if(L.log.length){
+    h+='<div class="card"><h3>Ημερολόγιο</h3>';
+    h+=L.log.slice(0,10).map(function(x){ return '<div class="evt"><span class="m">εβδ. '+x.w+'</span><span style="flex:1">'+x.t+'</span></div>'; }).join('');
+    h+='</div>';
+  }
+  return h;
+}
+
+function gameTabs(role){
+  if(role==="coach") return [["home",IC.home,"Αρχική"],["inbox",IC.inbox,"Εισερχόμενα"],["squad",IC.squad,"Ομάδα"],["tactics",IC.ball,"Τακτική"],["training",IC.table,"Προπόνηση"],["transfers",IC.xfer,"Μεταγραφές"],["search",IC.search,"Σκάουτινγκ"],["fixtures",IC.table,"Πρόγραμμα"],["table",IC.table,"Βαθμολογία"],["staff",IC.user,"Προσωπικό"],["board",IC.user,"Διοίκηση"]];
+  if(role==="player") return [["home",IC.home,"Αρχική"],["me",IC.user,"Εγώ"],["growth",IC.squad,"Εξέλιξη"],["life",IC.money,"Ζωή"],["training",IC.table,"Προπόνηση"],["matches",IC.ball,"Αγώνες"],["contract",IC.xfer,"Συμβόλαιο"],["table",IC.table,"Βαθμολογία"]];
+  if(role==="president") return [["home",IC.home,"Αρχική"],["money",IC.money,"Οικονομικά"],["staff",IC.user,"Προσωπικό"],["market",IC.xfer,"Μεταγραφές"],["estate",IC.search,"Ιδιοκτησία"],["stadium",IC.squad,"Γήπεδο"],["board",IC.table,"Στόχοι"],["cabinet",IC.inbox,"Τρόπαια"]];
+  if(role==="referee") return [["home",IC.home,"Αρχική"],["whistle",IC.ball,"Διαιτησία"],["stats",IC.table,"Αξιολογήσεις"]];
+  return [["home",IC.home,"Γραφείο"],["clients",IC.squad,"Πελάτες"],["offers",IC.inbox,"Προσφορές"],["network",IC.search,"Δίκτυο"],["fin",IC.money,"Ταμείο"]];
+}
+function viewGame(){
+  var c=myClub(); if(!c||!S.career) return viewSplash();
+  ensureClub(c);
+  var role=S.career.role;
+  var tabs=gameTabs(role);
+  var ok=false; tabs.forEach(function(t){ if(t[0]===S.tab) ok=true; });
+  if(!ok) S.tab=tabs[0][0];
+  var fn=null;
+  if(role==="president"){
+    fn={home:presHome,money:presMoney,staff:presStaff,market:presMarket,estate:presEstate,stadium:presStadium,board:presBoard,cabinet:presCabinet}[S.tab]||presHome;
+  } else if(role==="referee"){
+    fn={home:tabRefHome,whistle:tabWhistle,stats:tabRefStats}[S.tab]||tabRefHome;
+  } else if(role==="scout"){
+    fn={home:agHome,clients:agClients,offers:agOffers,network:agNet,fin:agFin}[S.tab]||agHome;
+  } else {
+    fn={home:tabHome,inbox:tabInbox,squad:tabSquad,tactics:tabTactics,training:tabTraining,transfers:tabTransfers,fixtures:tabFixtures,table:tabTable,board:tabBoard,me:tabMe,matches:tabMyMatches,contract:tabContract,growth:tabGrowth,life:tabLife,search:tabSearch,reports:tabReports,shortlist:tabShortlist}[S.tab]||tabHome;
+  }
+  var next=nextFixture();
+  var dateTxt=next?fmtDate(dateOfRound(S.league.round)):"Τέλος σεζόν";
+  var body=safe(fn);
+  return '<div class="game'+(DRAWER?" drawer":"")+'">'+
+  '<div class="rail">'+tabs.map(function(t){return '<button class="'+(S.tab===t[0]?"on":"")+'" data-a="tab" data-t="'+t[0]+'" title="'+t[2]+'">'+t[1]+'<span>'+t[2]+'</span></button>'}).join('')+'</div>'+
+  '<div class="main"><div class="top"><button class="iconbtn only-mobile" data-a="drawer">☰</button>'+crestOf(c,32)+
+  '<div class="ttl"><b>'+c.name+'</b><i>'+clubSub(c)+'</i></div>'+
+  '<div class="topdate">'+dateTxt+'</div>'+
+  '<button class="cont" data-a="continue">Συνέχεια</button></div>'+
+  '<div class="body scroll">'+body+'</div></div></div>';
+}
+function continueGame(){
+  var c=S.career; if(!c) return;
+  if(c.role==="referee"||c.role==="scout"){ c.week=(c.week||0)+1; render(); return; }
+  if(S.league&&S.league.round>=S.league.fixtures.length){ endSeason(); return; }
+  var f=nextFixture();
+  if(!f){ endSeason(); return; }
+  if(c.role==="player"){
+    try{ lifeWeek(); }catch(e){}
+    if(!c.promoted){
+      var yr=null;
+      try{ playRound(); }catch(e){}
+      try{ if(!c.youth) c.youth=initYouth(myClub()); yr=youthWeek(); }catch(e){}
+      c.week=(c.week||0)+1;
+      if(yr) toast("Ακαδημία "+yr.gf+"-"+yr.ga+" · βαθμ "+yr.rating.toFixed(1));
+      if(!c.promoted&&c.youth&&c.youth.apps>=3&&(c.youth.sum/c.youth.apps)>=6.2){ c.promoted=true; }
+      if(!c.promoted&&c.youth&&c.youth.apps>=6){ c.promoted=true; }
+      if(c.promoted){ toast("Προαγωγή στην πρώτη ομάδα!"); }
+      if(S.league&&S.league.round>=S.league.fixtures.length){ endSeason(); return; }
+      S.screen="game"; S.tab="me"; render(); return;
+    }
+    startPlayerMatch(); return;
+  }
+  if(c.role==="president"){
+    var p=presS();
+    if(p.sold){ toast("Έχεις πουλήσει τον σύλλογο · διάλεξε νέο στην Ιδιοκτησία"); S.tab="estate"; render(); return; }
+    try{ presWeek(); }catch(e){}
+  }
+  S.screen="prematch"; render();
+}
+
+/* actions */
+ACT.x_none=function(){};
+ACT.x_diff=function(b){ S.newDiff=Number(b.getAttribute("data-v")); };
+ACT.x_shotc=function(b){ shotContact(b.getAttribute("data-v")); };
+ACT.x_shotfire=function(){ shotFire(); };
+ACT.x_shotnext=function(){
+  var m=S.pmatch; S.shot=null;
+  if(m){ m.idx++; if(m.idx>=m.moments.length) m.done=true; }
+};
+ACT.x_spend=function(b){
+  var p=myPlayer(); if(!p) return;
+  if((p.sp||0)<1){ toast("Δεν έχεις πόντους"); return; }
+  p.at=p.at||{}; var k=b.getAttribute("data-k");
+  if((p.at[k]||1)>=20){ toast("Μέγιστο 20 σε αυτό το χαρακτηριστικό"); return; }
+  p.sp=p.sp-1; p.at[k]=clamp((p.at[k]||1)+1,1,20);
+  toast("Ανέβηκε: "+k);
+};
+ACT.x_newpos=function(b){
+  var p=myPlayer(); if(!p) return;
+  if((p.sp||0)<5){ toast("Χρειάζεσαι 5 πόντους"); return; }
+  var pos=b.getAttribute("data-p");
+  p.altPos=p.altPos||[];
+  if(p.altPos.indexOf(pos)<0) p.altPos.push(pos);
+  p.sp=p.sp-5;
+  toast("Νέα θέση: "+pos);
+};
+ACT.x_look=function(b){ buyLook(b.getAttribute("data-t"), b.getAttribute("data-i")); };
+ACT.x_pr_hire=function(b){ presHireRole(b.getAttribute("data-k"), Number(b.getAttribute("data-i"))); };
+ACT.x_pr_fire=function(b){ presFireRole(b.getAttribute("data-k")); };
+ACT.x_mk_buy=function(b){ presBuyTarget(Number(b.getAttribute("data-i"))); };
+ACT.x_mk_loan=function(b){ presLoanTarget(Number(b.getAttribute("data-i"))); };
+ACT.x_mk_sell=function(b){ presSell(b.getAttribute("data-id")); };
+ACT.x_est_accept=function(b){ presAcceptOffer(Number(b.getAttribute("data-i"))); };
+ACT.x_est_comp=function(b){ S.estComp=Number(b.getAttribute("data-i")); };
+ACT.x_est_buy=function(b){ presTakeover(b.getAttribute("data-cc"), b.getAttribute("data-ci"), b.getAttribute("data-id")); };
+
+document.addEventListener("click",function(e){
+  var el=e.target&&e.target.closest?e.target.closest("[data-shot]"):null;
+  if(!el||!S.shot||S.shot.res) return;
+  if(el.getAttribute("data-shot")!=="aim") return;
+  var r=el.getBoundingClientRect(); if(!r.width) return;
+  var px=(e.clientX-r.left)/r.width*300;
+  var py=(e.clientY-r.top)/r.height*190;
+  var ax=clamp((px-30)/240*100,2,98);
+  var ay=clamp((py-20)/110*100,2,98);
+  shotAim(ax,ay);
+});
+
+var _st=document.createElement("style");
+_st.textContent=".rail button span{display:none}"+
+  "@media(min-width:760px){"+
+  ".rail{width:150px!important;flex:0 0 150px!important}"+
+  ".rail button{width:138px!important;min-height:42px!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;padding:0 10px!important}"+
+  ".rail button span{display:inline!important;font-size:12px!important;opacity:.9!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+  ".rail button svg{flex:0 0 20px}}"+
+  ".cont{min-height:40px;padding:12px 18px}";
+document.head.appendChild(_st);
+
+/* expose overrides to the app */
+window.gameTabs=gameTabs;
+window.viewGame=viewGame;
+window.continueGame=continueGame;
+window.tabLife=tabLife;
+window.tabGrowth=tabGrowth;
+window.viewCreatePlayer=viewCreatePlayer;
+window.startPlayerMatch=startPlayerMatch;
+window.playerMoment=playerMoment;
+window.viewPlayerMatch=viewPlayerMatch;
+window.viewShot=viewShot;
+window.finishPlayerMatch=finishPlayerMatch;
+window.presHome=presHome;
+window.presStaff=presStaff;
+window.presMoney=presMoney;
+window.presStadium=presStadium;
+window.presBoard=presBoard;
+window.presEstate=presEstate;
+window.presMarket=presMarket;
+window.presCabinet=presCabinet;
+window.presWeek=presWeek;
+window.lifeState=lifeState;
+window.avatarSVG=avatarSVG;
+window.buyLook=buyLook;
 })();
 </script>
 </body>
