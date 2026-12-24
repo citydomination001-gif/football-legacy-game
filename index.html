@@ -390,6 +390,8 @@ html,body{background:#04101b}
 .btn.primary,.cont{background:linear-gradient(180deg,#19b8a6,#0d9488);border-color:#5eead4;box-shadow:0 6px 18px rgba(13,148,136,.32)}
 .rb-stamp{display:inline-block;margin-bottom:12px;padding:5px 12px;border:1px solid #5eead4;border-radius:999px;color:#5eead4;font-size:11px;font-weight:800;letter-spacing:1.6px;background:rgba(13,148,136,.16)}
 .card{border-color:#21405a}
+.rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}
 .top{background:linear-gradient(180deg,#102b3e,#0b2030)}
 </style>
 </head>
@@ -5169,7 +5171,51 @@ window.buyLook=buyLook;
     }
   }, false);
 
-  /* ---------- helper data for game tabs ---------- */
+    /* ---------- rich tabs that survive the last loaded module ---------- */
+  function RB_TABS(role){
+    if(role==="coach") return [["home",IC.home,"Αρχική"],["inbox",IC.inbox,"Εισερχόμενα"],["squad",IC.squad,"Ομάδα"],["tactics",IC.ball,"Τακτική"],["training",IC.table,"Προπόνηση"],["transfers",IC.xfer,"Μεταγραφές"],["search",IC.search,"Σκάουτινγκ"],["fixtures",IC.table,"Πρόγραμμα"],["table",IC.table,"Βαθμολογία"],["staff",IC.user,"Προσωπικό"],["youth",IC.squad,"Ακαδημία"],["medical",IC.user,"Ιατρικό"],["money",IC.money,"Οικονομικά"],["board",IC.user,"Διοίκηση"],["editor",IC.search,"Editor"],["settings",IC.gear,"Ρυθμίσεις"]];
+    if(role==="player") return [["home",IC.home,"Αρχική"],["me",IC.user,"Εγώ"],["life",IC.money,"Ζωή"],["training",IC.table,"Προπόνηση"],["matches",IC.ball,"Αγώνες"],["contract",IC.money,"Συμβόλαιο"],["table",IC.table,"Βαθμολογία"],["editor",IC.search,"Editor"],["settings",IC.gear,"Ρυθμίσεις"]];
+    if(role==="president") return [["home",IC.home,"Αρχική"],["money",IC.money,"Οικονομικά"],["staff",IC.user,"Προπονητής"],["transfers",IC.xfer,"Μεταγραφές"],["stadium",IC.squad,"Γήπεδο"],["board",IC.table,"Στόχοι"],["editor",IC.search,"Editor"],["settings",IC.gear,"Ρυθμίσεις"]];
+    if(role==="referee") return [["home",IC.home,"Αρχική"],["whistle",IC.ball,"Διαιτησία"],["stats",IC.table,"Αξιολογήσεις"],["settings",IC.gear,"Ρυθμίσεις"]];
+    return [["home",IC.home,"Γραφείο"],["clients",IC.squad,"Πελάτες"],["offers",IC.inbox,"Προσφορές"],["network",IC.search,"Δίκτυο"],["fin",IC.money,"Ταμείο"],["settings",IC.gear,"Ρυθμίσεις"]];
+  }
+  function rbRail(tabs,active){
+    return tabs.map(function(t){return '<button class="'+(active===t[0]?"on":"")+'" data-a="tab" data-t="'+t[0]+'" title="'+t[2]+'">'+t[1]+'<span>'+t[2]+'</span></button>'}).join('');
+  }
+  var OLD_VIEW_GAME = window.viewGame;
+  window.gameTabs = RB_TABS;
+  window.viewGame = function(){
+    var c=myClub(); if(!c||!S.career) return viewSplash();
+    ensureClub(c);
+    var role=S.career.role, tabs=RB_TABS(role), wanted=S.tab||"home";
+    var names=tabs.map(function(t){return t[0]});
+    if(names.indexOf(wanted)<0) wanted="home";
+    var extra={youth:1,medical:1,editor:1,settings:1,money:(role==="coach"?1:0)};
+    var isExtra=!!extra[wanted];
+    var oldGameTabs = ["home","inbox","squad","tactics","training","transfers","search","fixtures","table","staff","board","me","life","matches","contract","whistle","stats","clients","offers","network","fin","stadium"];
+    var temp = wanted;
+    if(isExtra || oldGameTabs.indexOf(temp)<0){ S.tab="home"; }
+    else { S.tab=wanted; }
+    var shell=OLD_VIEW_GAME();
+    S.tab=wanted;
+    var rs=shell.indexOf('<div class="rail">'), re=shell.indexOf('</div><div class="main">',rs);
+    if(rs>=0 && re>rs){ shell=shell.slice(0,rs)+'<div class="rail">'+rbRail(tabs,wanted)+'</div>'+shell.slice(re+'</div>'.length); }
+    if(isExtra){
+      var content="";
+      try{
+        if(wanted==="youth") content=window.tabYouth?window.tabYouth():"";
+        else if(wanted==="medical") content=window.tabMedical?window.tabMedical():"";
+        else if(wanted==="editor") content=window.tabEditorHub?window.tabEditorHub():"";
+        else if(wanted==="settings") content=(window.tabSettings||tabSettings)();
+        else if(wanted==="money") content=(window.tabMoney||tabMoney)();
+      }catch(err){ content='<div class="card"><h3>Σφάλμα</h3><div>'+h(String((err&&err.message)||err))+'</div></div>'; }
+      var bm='<div class="body scroll">', bi=shell.lastIndexOf(bm);
+      if(bi>=0){ shell=shell.slice(0,bi)+bm+content+'</div></div></div>'; }
+    }
+    return shell;
+  };
+
+/* ---------- helper data for game tabs ---------- */
   window.FLRebuild = {version:"2.0", tracks:window.FL_TRACKS, roles:["coach","player","president","referee","scout"]};
 })();
 
