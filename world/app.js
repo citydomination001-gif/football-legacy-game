@@ -159,6 +159,14 @@ function renderSelect(){const sel=S.sel||(S.sel={step:'continent'});const r=ROLE
  return `<div class="top"><div class="row"><button class="btn alt small" data-act="backsel">‹ Πίσω</button><div><b>Select Team</b> <span class="muted small">· ${esc(r.name)} · ${esc(subtitle)}</span></div></div><div class="row"><span class="pill">${W.stats.clubs} σύλλογοι · ${W.stats.leagues} πρωταθλήματα</span></div></div><div class="selectwrap"><div class="muted small">${esc(r.ref)} · Κοινή βάση για όλους τους ρόλους</div>${content}</div>`;}
 function renderSplash(){return `<div class="splash"><div class="stamp">WORLD EDITION · SHARED DATABASE</div><div class="brand">FOOTBALL LEGACY<small>REBUILD 3.0 · ONE WORLD · FIVE ROLES</small></div><p class="muted mt">Διάλεξε ρόλο. Όλοι οι ρόλοι μοιράζονται ${W.stats.continents} ηπείρους, ${W.stats.countries} χώρες, ${W.stats.leagues} πρωταθλήματα, ${W.stats.clubs} συλλόγους, ${W.stats.cups} κύπελλα και ${W.stats.nationalTeams} εθνικές ομάδες.</p><div class="cards">${Object.keys(ROLE_INFO).map(k=>{const r=ROLE_INFO[k];return `<button class="card" data-act="setrole" data-id="${k}"><span class="icon">${r.icon}</span><h3>${r.name}</h3><p>${esc(r.ref)}</p><p class="mt">${r.short}</p></button>`}).join('')}</div><p class="small muted mt">Η μουσική και το κλικ είναι στις Ρυθμίσεις. Mobile + PC · οριζόντια προτεινόμενη στο κινητό.</p></div>`;}
 function renderRoleBody(r,tab){
+ const commonIds=COMMON_TABS.map(t=>t[0]);
+ if(!commonIds.includes(tab)){
+  if(r==='player') return renderPlayerBody(tab);
+  if(r==='president') return renderPresBody(tab);
+  if(r==='referee') return renderRefBody(tab);
+  if(r==='agent') return renderAgentBody(tab);
+  return renderCoachBody(tab);
+ }
  if(r==='coach') return renderCoachBody(tab);
  if(tab==='home') return r==='player'?renderPlayerBody('overview'): r==='president'?renderPresBody('desk'): r==='referee'?renderRefBody('career'): renderAgentBody('dash');
  if(tab==='inbox') return renderCoachBody('inbox');
@@ -172,7 +180,7 @@ function renderRoleBody(r,tab){
  if(tab==='settings') return settingsHtml();
  return renderCoachBody(tab);
 }
-function render(){const app=$('app');if(S.screen==='splash'||!S.role){app.innerHTML=renderSplash();return;}if(S.screen==='select'){app.innerHTML=renderSelect();bindPlanet();return;}const r=S.role;if(!COMMON_TABS.some(t=>t[0]===S.tab)){S.tab=COMMON_TABS[0][0];save();}const body=renderRoleBody(r,S.tab);app.innerHTML=roleHeader()+`<div class="layout">${rail(COMMON_TABS,S.tab)}<main class="main">${body}</main></div>`;}
+function render(){const app=$('app');if(S.screen==='splash'||!S.role){app.innerHTML=renderSplash();return;}if(S.screen==='select'){app.innerHTML=renderSelect();bindPlanet();return;}const r=S.role;const allValid=Object.values(TABS).some(arr=>arr.some(t=>t[0]===S.tab));if(!allValid){S.tab=COMMON_TABS[0][0];save();}const active=COMMON_TABS.some(t=>t[0]===S.tab)?S.tab:'home';const body=renderRoleBody(r,S.tab);app.innerHTML=roleHeader()+`<div class="layout">${rail(COMMON_TABS,active)}<main class="main">${body}</main></div>`;}
 function bindPlanet(){const p=$('planet');if(!p)return;let drag=false,lastX=0;const start=e=>{drag=true;lastX=(e.touches?e.touches[0].clientX:e.clientX);};const move=e=>{if(!drag)return;const x=(e.touches?e.touches[0].clientX:e.clientX);S.sel.lon=(S.sel.lon||0)+(x-lastX)*0.6;lastX=x;p.style.transform='rotate('+S.sel.lon+'deg)';};const end=()=>drag=false;p.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);p.addEventListener('touchstart',start,{passive:true});p.addEventListener('touchmove',move,{passive:true});p.addEventListener('touchend',end);}
 function findPlayerById(id){for(const key in W.players){const arr=W.players[key];const p=arr&&arr.find(x=>x.id===id);if(p)return p;}const parts=String(id).split('|');if(parts.length===2){const cid=parts[0],g=parts[1].split('-')[0];const p=FL_World.getSquad(W,cid,g).find(x=>x.id===id);return p||null;}return null;}
 
