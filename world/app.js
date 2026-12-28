@@ -149,7 +149,30 @@ function renderAgentBody(tab){const a=ensureAgent();
 }
 
 /* ---------- shared settings + selection + render ---------- */
-function settingsHtml(){if(!S.settings)S.settings={lang:'ΕΛ',cur:'EUR',music:true,sfx:true};const st=S.settings;return `<div class="panel"><h2>Ρυθμίσεις</h2><div class="row"><span style="width:140px">Γλώσσα</span><select id="langsel" onchange="window.FLSetSetting('lang',this.value)"><option ${st.lang==='ΕΛ'?'selected':''}>ΕΛ</option><option ${st.lang==='EN'?'selected':''}>EN</option><option ${st.lang==='DE'?'selected':''}>DE</option><option ${st.lang==='ES'?'selected':''}>ES</option></select></div><div class="row mt"><span style="width:140px">Νόμισμα</span><select onchange="window.FLSetSetting('cur',this.value)"><option ${st.cur==='EUR'?'selected':''}>EUR</option><option ${st.cur==='GBP'?'selected':''}>GBP</option><option ${st.cur==='USD'?'selected':''}>USD</option></select></div><div class="row mt"><span style="width:140px">Μουσική</span><button class="btn alt" data-act="toggle-music">${st.music?'Ενεργή':'Ανενεργή'}</button></div><div class="row mt"><span style="width:140px">Ήχοι κλικ</span><button class="btn alt" data-act="toggle-sfx">${st.sfx?'Ενεργοί':'Ανενεργοί'}</button></div><p class="small muted mt">Μουσική 6 κομματιών και διακριτικό κλικ. Αποθήκευση θέσης: αυτόματη.</p></div>`}
+function settingsHtml(){if(!S.settings)S.settings={lang:'ΕΛ',cur:'EUR',music:true,sfx:true};const st=S.settings;return `<div class="panel"><h2>Ρυθμίσεις</h2><div class="row"><span style="width:140px">Γλώσσα</span><select id="langsel" onchange="window.FLSetSetting('lang',this.value)"><option ${st.lang==='ΕΛ'?'selected':''}>ΕΛ</option><option ${st.lang==='EN'?'selected':''}>EN</option><option ${st.lang==='DE'?'selected':''}>DE</option><option ${st.lang==='ES'?'selected':''}>ES</option></select></div><div class="row mt"><span style="width:140px">Νόμισμα</span><select onchange="window.FLSetSetting('cur',this.value)"><option ${st.cur==='EUR'?'selected':''}>EUR</option><option ${st.cur==='GBP'?'selected':''}>GBP</option><option ${st.cur==='USD'?'selected':''}>USD</option></select></div><div class="row mt"><span style="width:140px">Μουσική</span><button class="btn alt" data-act="toggle-music">${st.music?'Ενεργή':'Ανενεργή'}</button></div><div class="row mt"><span style="width:140px">Ήχοι κλικ</span><button class="btn alt" data-act="toggle-sfx">${st.sfx?'Ενεργοί':'Ανενεργοί'}</button></div><p class="small muted mt">Μουσική 6 κομματιών και διακριτικό κλικ. Αποθήκευση θέσης: αυτόματη.</p></div><div class="panel"><h3>Backup &amp; Επαναφορά</h3><p class="small muted">Κατέβασε αντίγραφο του save ή φόρτωσε παλαιότερο backup. Η εισαγωγή αντικαθιστά την τρέχουσα καριέρα.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="export-save">Λήψη backup JSON</button><label class="btn alt" style="cursor:pointer">Εισαγωγή backup<input type="file" accept=".json,application/json" style="display:none" onchange="window.FLImportSave(this)"></label></div></div>`}
+function downloadSave(){
+  try{
+    const payload=window.FLSave.makeExport(S);
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=window.FLSave.filename();document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Το backup κατέβηκε.');
+  }catch(e){toast('Αποτυχία backup: '+e.message);}
+}
+function importSaveFile(input){
+  const f=input&&input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){
+    const res=window.FLSave.parseImport(String(r.result||''));
+    if(!res.ok){toast('Μη έγκυρο backup: '+res.error);input.value='';return;}
+    if(!window.confirm('Η φόρτωση θα αντικαταστήσει την τρέχουσα καριέρα. Συνέχεια;')){input.value='';return;}
+    S=res.state;save();render();toast('Το backup φορτώθηκε.');
+  };
+  r.onerror=function(){toast('Αποτυχία ανάγνωσης αρχείου.');};
+  r.readAsText(f);
+}
+window.FLImportSave=importSaveFile;
 window.FLSetSetting=function(k,v){if(!S.settings)S.settings={lang:'ΕΛ',cur:'EUR',music:true,sfx:true};S.settings[k]=v;save();};
 function renderSelect(){const sel=S.sel||(S.sel={step:'continent'});const r=ROLE_INFO[S.role];let content='';let subtitle='';
  if(sel.step==='continent'){subtitle='Διάλεξε ήπειρο';const count=Object.fromEntries(W.continents.map(ct=>[ct.id,W.countries.filter(c=>c.continent===ct.id).length]));content=`<div class="planetwrap"><div class="planet" id="planet" style="transform:rotate(${sel.lon||0}deg)"><div class="glow"></div></div><div class="row mt"><button class="btn alt small" data-act="spin" data-id="-25">‹</button><button class="btn alt small" data-act="spin" data-id="25">›</button></div></div><div class="tilegrid">${W.continents.map(ct=>`<button class="tile" data-act="cont" data-id="${ct.id}"><span class="em">${({eu:'🌍',sa:'🌎',na:'🌎',as:'🌏',af:'🌍',oc:'🌏'}[ct.id]||'🌍')}</span><span class="nm">${esc(ct.name.el)}</span><span class="sub">${count[ct.id]} χώρες</span></button>`).join('')}</div>`;}
@@ -157,7 +180,7 @@ function renderSelect(){const sel=S.sel||(S.sel={step:'continent'});const r=ROLE
  else if(sel.step==='league'){subtitle='Διάλεξε πρωτάθλημα';const L=W.leagues.filter(l=>l.country===sel.country);content=`<div class="tilegrid">${L.map(l=>`<button class="tile" data-act="league" data-id="${l.id}"><span class="em">🏆</span><span class="nm">${esc(l.name)}</span><span class="sub">${l.clubs.length} ομάδες</span></button>`).join('')}</div>`;}
  else if(sel.step==='club'){const l=league(sel.league);subtitle='Διάλεξε σύλλογο';content=`<div class="tilegrid">${l.clubs.map(id=>{const c=club(id);return `<button class="tile" data-act="club" data-id="${c.id}"><span class="em">🛡️</span><span class="nm">${esc(c.name)}</span><span class="sub">Ικανότητα ${c.reputation}</span></button>`}).join('')}</div>`;}
  return `<div class="top"><div class="row"><button class="btn alt small" data-act="backsel">‹ Πίσω</button><div><b>Select Team</b> <span class="muted small">· ${esc(r.name)} · ${esc(subtitle)}</span></div></div><div class="row"><span class="pill">${W.stats.clubs} σύλλογοι · ${W.stats.leagues} πρωταθλήματα</span></div></div><div class="selectwrap"><div class="muted small">${esc(r.ref)} · Κοινή βάση για όλους τους ρόλους</div>${content}</div>`;}
-function renderSplash(){return `<div class="splash"><div class="stamp">WORLD EDITION · SHARED DATABASE</div><div class="brand">FOOTBALL LEGACY<small>WORLD EDITION 3.3 · ONE WORLD · FIVE ROLES</small></div><p class="muted mt">Διάλεξε ρόλο. Όλοι οι ρόλοι μοιράζονται ${W.stats.continents} ηπείρους, ${W.stats.countries} χώρες, ${W.stats.leagues} πρωταθλήματα, ${W.stats.clubs} συλλόγους, ${W.stats.cups} κύπελλα και ${W.stats.nationalTeams} εθνικές ομάδες.</p><div class="cards">${Object.keys(ROLE_INFO).map(k=>{const r=ROLE_INFO[k];return `<button class="card" data-act="setrole" data-id="${k}"><span class="icon">${r.icon}</span><h3>${r.name}</h3><p>${esc(r.ref)}</p><p class="mt">${r.short}</p></button>`}).join('')}</div><p class="small muted mt">Η μουσική και το κλικ είναι στις Ρυθμίσεις. Mobile + PC · οριζόντια προτεινόμενη στο κινητό.</p></div>`;}
+function renderSplash(){return `<div class="splash"><div class="stamp">WORLD EDITION · SHARED DATABASE</div><div class="brand">FOOTBALL LEGACY<small>WORLD EDITION 3.4.1 · COACH ULTIMATE · FIVE ROLES</small></div><p class="muted mt">Διάλεξε ρόλο. Όλοι οι ρόλοι μοιράζονται ${W.stats.continents} ηπείρους, ${W.stats.countries} χώρες, ${W.stats.leagues} πρωταθλήματα, ${W.stats.clubs} συλλόγους, ${W.stats.cups} κύπελλα και ${W.stats.nationalTeams} εθνικές ομάδες.</p><div class="cards">${Object.keys(ROLE_INFO).map(k=>{const r=ROLE_INFO[k];return `<button class="card" data-act="setrole" data-id="${k}"><span class="icon">${r.icon}</span><h3>${r.name}</h3><p>${esc(r.ref)}</p><p class="mt">${r.short}</p></button>`}).join('')}</div><p class="small muted mt">Η μουσική και το κλικ είναι στις Ρυθμίσεις. Mobile + PC · οριζόντια προτεινόμενη στο κινητό.</p></div>`;}
 function renderRoleBody(r,tab){
  const commonIds=COMMON_TABS.map(t=>t[0]);
  if(!commonIds.includes(tab)){
@@ -189,6 +212,7 @@ document.addEventListener('click',function(e){const b=e.target.closest('[data-ac
  if(a==='setrole'){setRole(id);return;}
  if(a==='roles'){S.screen='splash';save();render();return;}
  if(a==='tab'){S.tab=id;save();render();return;}
+ if(a==='export-save'){downloadSave();return;}
  if(a==='toast'){toast(b.dataset.msg||'OK');return;}
  if(a==='cont'){S.sel.continent=id;S.sel.step='country';save();render();return;}
  if(a==='country'){S.sel.country=id;S.sel.step='league';save();render();return;}
