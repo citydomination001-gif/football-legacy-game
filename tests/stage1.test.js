@@ -32,7 +32,7 @@ test('D-01 nextday trainweek delegates through coach3 to coach2',()=>{
   assert.ok(saves>=1,'save not called');assert.ok(renders>=1,'render not called');
 });
 test('nextday still calls FL_COACH_V2.act(trainweek) on Monday',()=>{assert.ok(read('nextday.js').indexOf("FL_COACH_V2.act('trainweek'")>=0);});
-test('D-07 unified version string 3.4.1 (no stale 3.3)',()=>{const h=read('index.html'),a=read('app.js');assert.ok(h.indexOf('3.4.1')>=0);assert.ok(a.indexOf('3.4.1')>=0);assert.strictEqual(a.indexOf('WORLD EDITION 3.3'),-1);});
+test('D-07 unified version string 4.0.0 (no stale 3.3)',()=>{const h=read('index.html'),a=read('app.js');assert.ok(h.indexOf('4.0.0')>=0);assert.ok(a.indexOf('4.0.0')>=0);assert.strictEqual(a.indexOf('WORLD EDITION 3.3'),-1);});
 test('backup UI wired in settings',()=>{const a=read('app.js');assert.ok(a.indexOf('data-act="export-save"')>=0);assert.ok(a.indexOf('window.FLImportSave(this)')>=0);assert.ok(a.indexOf("a==='export-save'")>=0);});
 test('save export/import roundtrip preserves state',()=>{
   const S=sb.FL_BRIDGE.S;const exp=sb.FLSave.makeExport(S,new Date('2026-12-28T12:34:00Z'));
