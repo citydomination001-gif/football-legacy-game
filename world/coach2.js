@@ -10,7 +10,7 @@ function cl(v,a,b){return Math.max(a,Math.min(b,v));}
 function pc(v){return Math.round(cl(v,0,100));}
 function bar(v,color){return '<div class="bar" style="flex:1"><i style="width:'+pc(v)+'%'+(color?';background:'+color:'')+'"></i></div>';}
 function stars(v){var n=Math.round(cl(v,0,5));var s='';for(var i=0;i<5;i++)s+=i<n?'★':'☆';return '<span class="gold">'+s+'</span>';}
-function co(v){var c=v>=80?'#34d399':v>=65?'#5eead4':v>=50?'#fbbf24':v>=35?'#fb923c':'#fb7185';return '<b style="color:'+c+'">'+Math.round(v)+'</b>';}
+function co(v){var c=v>=80?'#22C55E':v>=65?'#B1CF5F':v>=50?'#FACC15':v>=35?'#FACC15':'#FB7185';return '<b style="color:'+c+'">'+Math.round(v)+'</b>';}
 function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function fmtDate(d){return d?new Date(d).toLocaleDateString('el-GR',{day:'2-digit',month:'short'}):'—';}
 
@@ -93,8 +93,8 @@ function vHome(){
  return '<div class="panel"><div class="row between" style="flex-wrap:wrap;gap:8px"><div><h2 style="margin:0">'+esc(c.name)+'</h2><div class="muted">'+esc(l.name)+' · '+esc(b.country(c.country).name)+' '+b.country(c.country).flag+'</div></div><div><span class="pill">Φήμη '+c.reputation+'</span><span class="pill">'+esc(c.stadium||'Στάδιο')+' · '+c.capacity.toLocaleString()+'</span><span class="pill">Προπονητικό κέντρο '+c.trainingLevel+'</span></div></div></div>'+
  '<div class="statgrid"><div class="stat"><b>'+avgO+'</b><span>Μέσος όρος ομάδας</span></div><div class="stat"><b>'+sq.length+'</b><span>Παίκτες</span></div><div class="stat"><b>'+avgAge+'</b><span>Μέσος όρος ηλικίας</span></div><div class="stat"><b>'+fit+'%</b><span>Φυσική κατάσταση</span></div><div class="stat"><b>'+mor+'%</b><span>Ηθικό</span></div><div class="stat"><b>'+money(sumWage(sq))+'</b><span>Μισθοδοσία / εβδομάδα</span></div></div>'+
  '<div class="grid2 mt"><div class="panel"><h3>Επόμενος αγώνας</h3>'+(opp?'<div class="row between"><b>'+esc(c.name)+'</b><span class="muted">vs</span><b>'+esc(opp.name)+'</b></div><div class="small muted">'+(f.home?'Εντός · '+esc(c.stadium):'Εκτός')+' · Αγωνιστική '+f.round+' · Ικανότητα αντιπάλου '+opp.reputation+'</div>':'<div class="muted">Δεν υπάρχει προγραμματισμένος αγώνας.</div>')+'<div class="row mt"><button class="btn" data-act="c2:prematch">Ανάλυση αγώνα</button><button class="btn alt" data-act="c2:teamtalk">Ομιλία στα αποδυτήρια</button></div></div>'+
- '<div class="panel"><h3>Εμπιστοσύνη διοίκησης</h3><div class="row">'+bar(conf,'#0d9488')+'<b>'+conf+'%</b></div><div class="small muted mt">Στόχος σεζόν: '+esc(v.obj&&v.obj.label?v.obj.label:'σταθερή πορεία στο πρωτάθλημα')+'</div><button class="btn alt small mt" data-act="c2:tab" data-id="board">Προς Διοίκηση</button></div></div>'+
- '<div class="grid2"><div class="panel"><h3>Πιο δυνατοί παίκτες</h3><table><tbody>'+top.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+p.pos+'</td><td>'+co(p.overall)+'</td><td class="muted small">'+p.age+' ετών</td></tr>';}).join('')+'</tbody></table></div><div class="panel"><h3>Ειδήσεις</h3>'+GREET.map(function(g,i){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #123141">'+esc(g)+'</div>';}).join('')+'</div></div>'+
+ '<div class="panel"><h3>Εμπιστοσύνη διοίκησης</h3><div class="row">'+bar(conf,'#B1CF5F')+'<b>'+conf+'%</b></div><div class="small muted mt">Στόχος σεζόν: '+esc(v.obj&&v.obj.label?v.obj.label:'σταθερή πορεία στο πρωτάθλημα')+'</div><button class="btn alt small mt" data-act="c2:tab" data-id="board">Προς Διοίκηση</button></div></div>'+
+ '<div class="grid2"><div class="panel"><h3>Πιο δυνατοί παίκτες</h3><table><tbody>'+top.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+p.pos+'</td><td>'+co(p.overall)+'</td><td class="muted small">'+p.age+' ετών</td></tr>';}).join('')+'</tbody></table></div><div class="panel"><h3>Ειδήσεις</h3>'+GREET.map(function(g,i){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #31563C">'+esc(g)+'</div>';}).join('')+'</div></div>'+
  '<div class="panel"><h3>Βαθμολογία</h3>'+table+'</div>';
 }
 
@@ -128,7 +128,7 @@ function vPlayer(id){
  var hh=FL_World.hash(p.id+'|stats');var apps=10+hh%20,goals=pos==='FC'?hh%14:pos==='AML'||pos==='AMR'||pos==='AM'?hh%6:0;
  var hh2=FL_World.hash(p.id+'|contract');var exp=2027+hh2%5;
  return '<div class="panel"><button class="btn alt small" data-act="c2:back">‹ Πίσω στην ομάδα</button><div class="row between mt" style="flex-wrap:wrap"><div><h2 style="margin:0">'+esc(p.name)+' <span class="badge">'+p.pos+'</span></h2><div class="muted small">'+p.age+' ετών · '+esc(p.nat||'—')+' · Νούμερο '+p.number+' · Ομάδα: '+esc(B().club(p.clubId||B().S.clubId).name)+'</div></div><div class="statgrid"><div class="stat"><b>'+p.overall+'</b><span>Τωρινή ικανότητα</span></div><div class="stat"><b>'+p.potential+'</b><span>Δυναμικό</span></div></div></div>'+
- '<div class="row mt">'+bar(p.fitness,'#0d9488')+'<span class="small">Φυσική '+p.fitness+'%</span>'+bar(p.morale,'#fbbf24')+'<span class="small">Ηθικό '+p.morale+'%</span></div>'+
+ '<div class="row mt">'+bar(p.fitness,'#B1CF5F')+'<span class="small">Φυσική '+p.fitness+'%</span>'+bar(p.morale,'#FACC15')+'<span class="small">Ηθικό '+p.morale+'%</span></div>'+
  '<div class="chips"><span class="chip on">Επισκόπηση</span></div></div>'+
  '<div class="grid2"><div class="panel"><h3>Ιδιότητες</h3>'+groups.map(function(g){return '<div class="small muted mt">'+g[0]+'</div><div class="grid3">'+g[1].map(function(k){return '<div class="row" style="gap:6px"><span style="width:120px;font-size:11px">'+ANAME[k]+'</span>'+bar(x[k])+'<span class="small" style="width:28px;text-align:right">'+x[k]+'</span></div>';}).join('')+'</div>';}).join('')+'</div>'+
  '<div class="panel"><h3>Στοιχεία</h3><table><tbody><tr><td>Θέση</td><td>'+p.pos+'</td></tr><tr><td>Ηλικία</td><td>'+p.age+'</td></tr><tr><td>Εθνικότητα</td><td>'+esc(p.nat||'—')+'</td></tr><tr><td>Συμβόλαιο έως</td><td>'+exp+'</td></tr><tr><td>Μισθός</td><td>'+money(p.wage)+' / εβδ.</td></tr><tr><td>Αξία</td><td>'+money(p.value)+'</td></tr><tr><td>Προσωπικότητα</td><td>'+persLabel(x)+'</td></tr></tbody></table><h3 class="mt">Φετινή σεζόν</h3><div class="statgrid"><div class="stat"><b>'+apps+'</b><span>Συμμετοχές</span></div><div class="stat"><b>'+goals+'</b><span>Γκολ</span></div><div class="stat"><b>'+x.consistency+'</b><span>Σταθερότητα</span></div></div><div class="row mt"><button class="btn small" data-act="c2:setcap" data-id="'+esc(p.id)+'">Αρχηγός</button><button class="btn small alt" data-act="c2:setpk" data-id="'+esc(p.id)+'">Πέναλτι</button><button class="btn small alt" data-act="c2:setfk" data-id="'+esc(p.id)+'">Φάουλ</button><button class="btn small alt" data-act="c2:setcor" data-id="'+esc(p.id)+'">Κόρνερ</button></div></div></div>';
@@ -653,7 +653,7 @@ function sOpp(v){
  else tips.push('Η άμυνά τους είναι συμπαγής: δούλεψε τις στατικές φάσεις.');
  var ovTxt=o.avg>myAvg?('δυσκολότερος αντίπαλος (μέσος όρος '+o.avg+' έναντι '+myAvg+')'):('αντιμετωπίσιμος αντίπαλος (μέσος όρος '+o.avg+' έναντι '+myAvg+')');
  tips.push('Συνολικά: '+ovTxt+'.');
- h+='<div class="panel"><h3>Σημειώσεις σκάουτ</h3>'+tips.map(function(t){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #123141">▪ '+esc(t)+'</div>';}).join('')+'</div>';
+ h+='<div class="panel"><h3>Σημειώσεις σκάουτ</h3>'+tips.map(function(t){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #31563C">▪ '+esc(t)+'</div>';}).join('')+'</div>';
  return h;
 }
 
@@ -806,7 +806,7 @@ function mFit(v,sq){
  var h='<div class="panel"><h3>Φυσική κατάσταση ρόστερ</h3><table><thead><tr><th>Παίκτης</th><th>Θ</th><th>Φυσική</th><th>Κατάσταση</th><th></th></tr></thead><tbody>';
  arr.forEach(function(p){
    var stt=p.fitness>=90?'<span class="badge g">Έτοιμος</span>':p.fitness>=75?'<span class="badge y">Κουρασμένος</span>':'<span class="badge r">Εξαντλημένος</span>';
-   h+='<tr><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td><div class="row" style="gap:6px;min-width:110px">'+sbar(p.fitness,p.fitness<75?'#fb7185':'#0d9488')+'<span class="small">'+p.fitness+'%</span></div></td><td>'+stt+'</td><td>'+btnA('Αποθεραπεία','mrest',p.id)+'</td></tr>';
+   h+='<tr><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td><div class="row" style="gap:6px;min-width:110px">'+sbar(p.fitness,p.fitness<75?'#FB7185':'#B1CF5F')+'<span class="small">'+p.fitness+'%</span></div></td><td>'+stt+'</td><td>'+btnA('Αποθεραπεία','mrest',p.id)+'</td></tr>';
  });
  return h+'</tbody></table><div class="small muted mt">Η «Αποθεραπεία» δίνει +12% φυσική κατάσταση, μία φορά την εβδομάδα ανά παίκτη.</div></div>';
 }
@@ -815,7 +815,7 @@ function mPrev(v,sq){
  var phy=staffRating(v,'physio');
  var h='<div class="panel"><h3>Πρόγραμμα πρόληψης</h3><div class="row between"><div class="small" style="max-width:520px">Όταν είναι ενεργό, μειώνει στο μισό την πιθανότητα νέου τραυματισμού στην προπόνηση.</div>'+btnA(v.preventive?'Απενεργοποίηση':'Ενεργοποίηση','mprev','x','small'+(v.preventive?' alt':''))+'</div></div>';
  h+='<div class="panel"><h3>Παίκτες με μεγαλύτερη επιρρέπεια</h3><table><thead><tr><th>Παίκτης</th><th>Θ</th><th>Επιρρέπεια</th><th>Εκτίμηση</th></tr></thead><tbody>';
- arr.forEach(function(p){var vv=injProneness(p);h+='<tr><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td><div class="row" style="gap:6px;min-width:110px">'+sbar(vv,vv>=65?'#fb7185':'#fbbf24')+'<span class="small">'+vv+'</span></div></td><td class="small muted">'+(vv>=65?'Υψηλός κίνδυνος':vv>=50?'Μέτριος':'Χαμηλός')+'</td></tr>';});
+ arr.forEach(function(p){var vv=injProneness(p);h+='<tr><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td><div class="row" style="gap:6px;min-width:110px">'+sbar(vv,vv>=65?'#FB7185':'#FACC15')+'<span class="small">'+vv+'</span></div></td><td class="small muted">'+(vv>=65?'Υψηλός κίνδυνος':vv>=50?'Μέτριος':'Χαμηλός')+'</td></tr>';});
  h+='</tbody></table><div class="small muted mt">Ο φυσιοθεραπευτής '+(phy?'('+phy.rating+')':'λείπει')+' επηρεάζει την ταχύτητα αποθεραπείας.</div></div>';
  return h;
 }
@@ -871,15 +871,15 @@ function vFinances(){
   '<div class="statgrid">'+stat('Ταμείο συλλόγου',money(c.balance))+stat('Μπάτζετ μεταγραφών',money(budget(v)))+stat('Ετήσια έσοδα',money(f.rev))+stat('Ετήσια έξοδα',money(cost))+stat('Καθαρό αποτέλεσμα',(f.net>=0?'+':'−')+money(Math.abs(f.net)))+'</div>'+
   '<div class="small muted mt">Μισθοδοσία / έσοδα: <b>'+pct(f.wage,f.rev)+'%</b> '+(f.wage>f.rev*0.8?'<span class="badge r">υψηλό</span>':'<span class="badge g">υγιές</span>')+' · Εβδομαδιαίο καθαρό: '+(f.net>=0?'+':'−')+money(Math.abs(Math.round(f.net/52)))+'</div></div>';
  html+='<div class="grid2"><div class="panel"><h3>Έσοδα (ετήσια)</h3><table><tbody>'+
-  finRow('Τηλεοπτικά δικαιώματα',f.tv,f.rev,'#0d9488')+finRow('Χορηγίες',f.spon,f.rev,'#14b8a6')+finRow('Εισιτήρια ('+f.home+' εντός · '+f.att.toLocaleString('en-US')+' μέσος όρος · '+f.tkt+' €)',f.gate,f.rev,'#5eead4')+finRow('Εμπορικά προϊόντα',f.merch,f.rev,'#22d3ee')+finRow('Έπαθλα πρωταθλήματος',f.prize,f.rev,'#a5f3fc')+
+  finRow('Τηλεοπτικά δικαιώματα',f.tv,f.rev,'#B1CF5F')+finRow('Χορηγίες',f.spon,f.rev,'#22C55E')+finRow('Εισιτήρια ('+f.home+' εντός · '+f.att.toLocaleString('en-US')+' μέσος όρος · '+f.tkt+' €)',f.gate,f.rev,'#B1CF5F')+finRow('Εμπορικά προϊόντα',f.merch,f.rev,'#22C55E')+finRow('Έπαθλα πρωταθλήματος',f.prize,f.rev,'#F6F7EB')+
   '</tbody></table></div><div class="panel"><h3>Έξοδα (ετήσια)</h3><table><tbody>'+
-  finRow('Μισθοδοσία παικτών',f.wage,cost,'#fb7185')+finRow('Μισθοί προσωπικού',f.sw,cost,'#f97316')+finRow('Λειτουργικά γηπέδου & εγκαταστάσεων',f.upkeep,cost,'#fbbf24')+
+  finRow('Μισθοδοσία παικτών',f.wage,cost,'#FB7185')+finRow('Μισθοί προσωπικού',f.sw,cost,'#FB7185')+finRow('Λειτουργικά γηπέδου & εγκαταστάσεων',f.upkeep,cost,'#FACC15')+
   '</tbody></table><div class="small muted mt">Το ετήσιο ισοζύγιο είναι εκτίμηση με βάση το τρέχον ρόστερ, το γήπεδο και τη φήμη του συλλόγου.</div></div></div>';
  var grp={GK:0,DEF:0,MID:0,ATT:0};
  sq.forEach(function(p){grp[posg(p)]+=p.wage||0;});
  var tw=grp.GK+grp.DEF+grp.MID+grp.ATT||1;
  html+='<div class="grid2"><div class="panel"><h3>Μισθοδοσία ανά γραμμή (εβδομαδιαία)</h3><table><tbody>'+
-  [['Τερματοφύλακες','GK'],['Άμυνα','DEF'],['Κέντρο','MID'],['Επίθεση','ATT']].map(function(x){return finRow(x[0],grp[x[1]],tw,'#0d9488');}).join('')+
+  [['Τερματοφύλακες','GK'],['Άμυνα','DEF'],['Κέντρο','MID'],['Επίθεση','ATT']].map(function(x){return finRow(x[0],grp[x[1]],tw,'#B1CF5F');}).join('')+
   '</tbody></table></div><div class="panel"><h3>Πιο ακριβά συμβόλαια</h3><table><thead><tr><th>Παίκτης</th><th>Θ</th><th>Μισθός/εβδ</th><th>Μερίδιο</th></tr></thead><tbody>'+
   sq.slice().sort(function(a,b){return b.wage-a.wage;}).slice(0,6).map(function(p){return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td>'+money(p.wage)+'</td><td>'+pct(p.wage,sumWage(sq))+'%</td></tr>';}).join('')+'</tbody></table></div></div>';
  html+='<div class="panel"><h3>Στόχος διοίκησης</h3><div class="small">Μισθολογικό ταβάνι: <b>'+money(v.wb)+' /εβδ</b> · Τρέχουσα μισθοδοσία: <b>'+money(sumWage(sq))+'</b> '+(sumWage(sq)<=v.wb?'<span class="badge g">εντός ορίου</span>':'<span class="badge r">εκτός ορίου</span>')+'</div></div>';
@@ -911,7 +911,7 @@ function vBoard(){
  var v=st(),c=clubNow(),sq=sqOf(),o=v.obj||(v.obj=makeObj(v));
  var conf=v.conf==null?62:v.conf;
  var stateTxt=conf>=75?'Απόλυτη στήριξη':conf>=55?'Σταθερή εμπιστοσύνη':conf>=35?'Υπό πίεση':'Σε κίνδυνο';
- var col=conf>=55?'#0d9488':conf>=35?'#fbbf24':'#fb7185';
+ var col=conf>=55?'#B1CF5F':conf>=35?'#FACC15':'#FB7185';
  var html='<div class="panel"><div class="row between"><h2>Διοίκηση</h2><span class="badge '+(conf>=55?'g':conf>=35?'y':'r')+'">'+stateTxt+'</span></div>'+
   '<div class="row"><div class="bar" style="flex:1;height:12px"><i style="width:'+conf+'%;background:'+col+'"></i></div><b style="font-size:20px">'+conf+'%</b></div>'+
   '<div class="small muted mt">Εμπιστοσύνη διοίκησης — επηρεάζεται από αποτελέσματα, αιτήματα, προωθήσεις νέων και τη μισθολογική πειθαρχία.</div></div>';
@@ -936,7 +936,7 @@ function vBoard(){
  html+='</tbody></table><div class="small muted mt">Κάθε αίτημα εξετάζεται άπαξ. Η έγκριση εξαρτάται από την εμπιστοσύνη και το ταμείο.</div></div>';
  html+='<div class="panel"><h3>Ιστορικό αποφάσεων</h3>';
  if(!v.boardLog.length)html+='<div class="small muted">Καμία απόφαση ακόμη.</div>';
- else html+=v.boardLog.slice(0,12).map(function(x){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #123141">Εβδ. '+x.week+' · '+esc(x.txt)+'</div>';}).join('');
+ else html+=v.boardLog.slice(0,12).map(function(x){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #31563C">Εβδ. '+x.week+' · '+esc(x.txt)+'</div>';}).join('');
  return html+'</div>';
 }
 function askBoard(v,id){
@@ -989,7 +989,7 @@ function vEditor(){
  var all=sqOf().concat(FL_World.getSquad(B().W,B().S.clubId,'U19'));
  var q=(v.ed.q||'').toLowerCase();
  var list=q?all.filter(function(p){return p.name.toLowerCase().indexOf(q)>=0;}):all;
- html+='<div class="panel"><div class="row"><input id="edq" placeholder="Αναζήτηση ονόματος…" value="'+esc(v.ed.q||'')+'" onchange="window.FL_C2x(&#39;edq&#39;,0,this.value)" style="flex:1;background:#102a3a;border:1px solid #1b4357;border-radius:10px;padding:8px 12px;color:#e6f4f1;font-size:13px"></div>'+
+ html+='<div class="panel"><div class="row"><input id="edq" placeholder="Αναζήτηση ονόματος…" value="'+esc(v.ed.q||'')+'" onchange="window.FL_C2x(&#39;edq&#39;,0,this.value)" style="flex:1;background:#12372A;border:1px solid #31563C;border-radius:10px;padding:8px 12px;color:#F6F7EB;font-size:13px"></div>'+
   '<table><thead><tr><th>Παίκτης</th><th>Θ</th><th>Ηλ.</th><th>Ικ.</th><th>Δυν.</th><th>Ομάδα</th><th></th></tr></thead><tbody>'+
   list.map(function(p){var e=v.edits[p.id]?' <span class="badge y">τροποποιημένος</span>':'';return '<tr><td><b>'+esc(p.name)+'</b>'+e+'</td><td>'+p.pos+'</td><td>'+p.age+'</td><td>'+co(p.overall)+'</td><td>'+co(p.potential)+'</td><td class="small muted">'+(p.group==='U19'?'U19':'Πρώτη ομάδα')+'</td><td>'+btnA('Επεξεργασία','edpick',p.id)+'</td></tr>';}).join('')+'</tbody></table></div>';
  return html;
@@ -997,7 +997,7 @@ function vEditor(){
 function vEditorClub(v){
  var c=clubNow(),v2=st();
  var numRow=function(label,key,val,min,max){
-   return '<div class="row between mt"><span class="small">'+label+'</span><input type="number" value="'+val+'" min="'+min+'" max="'+max+'" onchange="window.FL_C2x(&#39;ced&#39;,&#39;'+key+'&#39;,this.value)" style="width:150px;background:#102a3a;border:1px solid #1b4357;border-radius:8px;padding:6px 8px;color:#e6f4f1"></div>';
+   return '<div class="row between mt"><span class="small">'+label+'</span><input type="number" value="'+val+'" min="'+min+'" max="'+max+'" onchange="window.FL_C2x(&#39;ced&#39;,&#39;'+key+'&#39;,this.value)" style="width:150px;background:#12372A;border:1px solid #31563C;border-radius:8px;padding:6px 8px;color:#F6F7EB"></div>';
  };
  return '<div class="panel"><h3>Επεξεργασία συλλόγου: '+esc(c.name)+'</h3>'+
   numRow('Φήμη / Ικανότητα συλλόγου', 'reputation', c.reputation, 1, 99)+
