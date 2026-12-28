@@ -5,7 +5,7 @@
 'use strict';
 function B(){return window.FL_BRIDGE;}
 function esc(x){return B().esc(x);}
-function money(n){n=Number(n)||0;return n>=1e9?'€'+(n/1e9).toFixed(2)+'B':n>=1e6?'€'+(n/1e6).toFixed(1)+'M':n>=1e3?'€'+Math.round(n/1e3)+'K':'€'+Math.round(n);}
+function money(n){n=Number(n)||0;if(window.FL_LOCALE){var S=(window.FL_BRIDGE&&FL_BRIDGE.S)||{};return FL_LOCALE.money(n,(S.settings&&S.settings.cur)||'EUR');}return n>=1e9?'€'+(n/1e9).toFixed(2)+'B':n>=1e6?'€'+(n/1e6).toFixed(1)+'M':n>=1e3?'€'+Math.round(n/1e3)+'K':'€'+Math.round(n);}
 function cl(v,a,b){return Math.max(a,Math.min(b,v));}
 function pc(v){return Math.round(cl(v,0,100));}
 function bar(v,color){return '<div class="bar" style="flex:1"><i style="width:'+pc(v)+'%'+(color?';background:'+color:'')+'"></i></div>';}
@@ -858,7 +858,7 @@ function vFinances(){
   '<div class="statgrid">'+stat('Ταμείο συλλόγου',money(c.balance))+stat('Μπάτζετ μεταγραφών',money(budget(v)))+stat('Ετήσια έσοδα',money(f.rev))+stat('Ετήσια έξοδα',money(cost))+stat('Καθαρό αποτέλεσμα',(f.net>=0?'+':'−')+money(Math.abs(f.net)))+'</div>'+
   '<div class="small muted mt">Μισθοδοσία / έσοδα: <b>'+pct(f.wage,f.rev)+'%</b> '+(f.wage>f.rev*0.8?'<span class="badge r">υψηλό</span>':'<span class="badge g">υγιές</span>')+' · Εβδομαδιαίο καθαρό: '+(f.net>=0?'+':'−')+money(Math.abs(Math.round(f.net/52)))+'</div></div>';
  html+='<div class="grid2"><div class="panel"><h3>Έσοδα (ετήσια)</h3><table><tbody>'+
-  finRow('Τηλεοπτικά δικαιώματα',f.tv,f.rev,'#B1CF5F')+finRow('Χορηγίες',f.spon,f.rev,'#22C55E')+finRow('Εισιτήρια ('+f.home+' εντός · '+f.att.toLocaleString('en-US')+' μέσος όρος · '+f.tkt+' €)',f.gate,f.rev,'#B1CF5F')+finRow('Εμπορικά προϊόντα',f.merch,f.rev,'#22C55E')+finRow('Έπαθλα πρωταθλήματος',f.prize,f.rev,'#F6F7EB')+
+  finRow('Τηλεοπτικά δικαιώματα',f.tv,f.rev,'#B1CF5F')+finRow('Χορηγίες',f.spon,f.rev,'#22C55E')+finRow('Εισιτήρια ('+f.home+' εντός · '+f.att.toLocaleString('en-US')+' μέσος όρος · '+money(f.tkt)+')',f.gate,f.rev,'#B1CF5F')+finRow('Εμπορικά προϊόντα',f.merch,f.rev,'#22C55E')+finRow('Έπαθλα πρωταθλήματος',f.prize,f.rev,'#F6F7EB')+
   '</tbody></table></div><div class="panel"><h3>Έξοδα (ετήσια)</h3><table><tbody>'+
   finRow('Μισθοδοσία παικτών',f.wage,cost,'#FB7185')+finRow('Μισθοί προσωπικού',f.sw,cost,'#FB7185')+finRow('Λειτουργικά γηπέδου & εγκαταστάσεων',f.upkeep,cost,'#FACC15')+
   '</tbody></table><div class="small muted mt">Το ετήσιο ισοζύγιο είναι εκτίμηση με βάση το τρέχον ρόστερ, το γήπεδο και τη φήμη του συλλόγου.</div></div></div>';
@@ -887,7 +887,7 @@ function bQuote(l){return l>=70?'Στηρίζω απόλυτα το πλάνο �
 function boardReqs(v){
  var c=clubNow();
  return [
-  {id:'grant',n:'Έκτακτη επιχορήγηση 1.000.000 €',d:'Ζητάς χρήματα από τους ιδιοκτήτες για το ταμείο.',cost:0},
+  {id:'grant',n:'Έκτακτη επιχορήγηση '+money(1000000),d:'Ζητάς χρήματα από τους ιδιοκτήτες για το ταμείο.',cost:0},
   {id:'wage',n:'Αύξηση μισθολογικού ταβανιού (+10%)',d:'Περισσότερος χώρος για συμβόλαια παικτών.',cost:0},
   {id:'training',n:'Αναβάθμιση προπονητικού κέντρου ('+c.trainingLevel+' → '+(c.trainingLevel+1)+')',d:'Καλύτερη ανάπτυξη στην προπόνηση.',cost:c.trainingLevel*800000},
   {id:'youth',n:'Αναβάθμιση ακαδημίας ('+c.youthLevel+' → '+(c.youthLevel+1)+')',d:'Καλύτερα νέα ταλέντα και ταχύτερη ανάπτυξη U19.',cost:c.youthLevel*600000},
@@ -933,7 +933,7 @@ function askBoard(v,id){
  var conf=v.conf||62,ok=false,msg='',rnd=Math.random();
  if(id==='grant'){
    ok=rnd<0.25+conf/180;
-   if(ok){c.balance+=1000000;v.conf=Math.min(100,conf+2);msg='Εγκρίθηκε έκτακτη επιχορήγηση 1.000.000 €.';}
+   if(ok){c.balance+=1000000;v.conf=Math.min(100,conf+2);msg='Εγκρίθηκε έκτακτη επιχορήγηση '+money(1000000)+'.';}
    else{v.conf=Math.max(0,conf-2);msg='Το συμβούλιο αρνήθηκε την επιχορήγηση προς το παρόν.';}
  } else if(id==='wage'){
    ok=rnd<0.2+conf/200;
@@ -991,7 +991,7 @@ function vEditorClub(v){
   numRow('Χωρητικότητα γηπέδου', 'capacity', c.capacity, 500, 200000)+
   numRow('Προπονητικό κέντρο (1-10)', 'trainingLevel', c.trainingLevel, 1, 10)+
   numRow('Ακαδημία (1-10)', 'youthLevel', c.youthLevel, 1, 10)+
-  numRow('Ταμείο συλλόγου (€)', 'balance', c.balance, 0, 900000000)+
+  numRow('Ταμείο συλλόγου ('+((window.FL_BRIDGE&&FL_BRIDGE.S.settings&&FL_BRIDGE.S.settings.cur)||'EUR')+')', 'balance', c.balance, 0, 900000000)+
   '<div class="row mt">'+btnA('Μηδενισμός αλλαγών συλλόγου','edclubreset','x','small alt')+'</div>'+
   '<div class="small muted mt">Σημείωση: το ταμείο επηρεάζεται και από μεταγραφές και αιτήματα στη Διοίκηση.</div></div>';
 }
