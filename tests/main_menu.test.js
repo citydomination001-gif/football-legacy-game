@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const ROOT=path.join(__dirname,'..'),W=path.join(ROOT,'world');const read=f=>fs.readFileSync(path.join(W,f),'utf8');
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/save_v34_min.json'),'utf8'));const store={'fl_ultimate_v1':JSON.stringify(fixture)};
+const appEl={innerHTML:''};
+const doc={readyState:'complete',addEventListener(){},removeEventListener(){},getElementById(id){return id==='app'?appEl:null;},querySelector(){return null},querySelectorAll(){return[]},createElement(){return {style:{},appendChild(){},remove(){},click(){}};},body:{appendChild(){}}};
+const sb={console,JSON,Math,Date,Object,Array,String,Number,Boolean,parseInt,parseFloat,isNaN,setTimeout,clearTimeout,setInterval:function(){return 1;},document:doc,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}},URL:{createObjectURL(){return'blob:x'},revokeObjectURL(){}},Blob:function(){},FileReader:function(){},confirm:()=>true,alert(){}};
+sb.window=sb;sb.addEventListener=function(){};vm.createContext(sb);
+['world_data.js','world.js','core/provenance.js','core/import_harness.js','domain/player_model.js','domain/staff_model.js','domain/match_calibration.js','domain/training_medical.js','domain/transfer_scout.js','domain/staff_lifecycle.js','domain/board_career.js','domain/finance_ledger.js','domain/academy_loan.js','domain/news_review.js','core/hardening.js','save.js','app.js','coach2.js','coach3.js'].forEach(f=>vm.runInContext(read(f),sb,{filename:f}));
+let pass=0,fail=0;function test(n,f){try{f();console.log('PASS '+n);pass++;}catch(e){console.error('FAIL '+n+'\n  '+e.message);fail++;}}
+test('boots to main menu, not directly to roles',()=>{const B=sb.FL_BRIDGE;assert.strictEqual(B.S.screen,'menu');assert.strictEqual(B.careerExists(),true);assert.ok(appEl.innerHTML.indexOf('ΦΟΡΤΩΣΕΙΣ')>=0||appEl.innerHTML.indexOf('Φορτώσεις')>=0);});
+test('main menu has New Game, Continue, Loads and Settings',()=>{const h=sb.FL_BRIDGE.renderMenu();['Νέο Παιχνίδι','Συνέχεια','Φορτώσεις','Ρυθμίσεις'].forEach(x=>assert.ok(h.indexOf(x)>=0,x));assert.ok(h.indexOf('Pearl Panthers')>=0||h.indexOf('eng101')>=0||h.indexOf('Προπονητής')>=0);});
+test('continue loads directly into the selected team',()=>{const B=sb.FL_BRIDGE;B.continueCareer();assert.strictEqual(B.S.screen,'game');assert.strictEqual(B.S.clubId,'eng101');assert.ok(appEl.innerHTML.indexOf('Pearl Panthers')>=0);});
+test('new game opens role selection and clears the old career',()=>{const B=sb.FL_BRIDGE;B.S.screen='menu';B.newGame();assert.strictEqual(B.S.screen,'roles');assert.strictEqual(B.S.role,null);assert.strictEqual(B.S.clubId,null);assert.strictEqual(B.careerExists(),false);assert.ok(appEl.innerHTML.indexOf('Προπονητής')>=0);});
+test('saves screen and menu show empty state after new game',()=>{const B=sb.FL_BRIDGE;assert.ok(B.renderMenu().indexOf('Δεν υπάρχει αποθηκευμένο παιχνίδι')>=0);assert.ok(B.renderSaves().indexOf('Δεν υπάρχει αποθηκευμένο παιχνίδι')>=0);});
+test('menu handlers and links are wired',()=>{const a=read('app.js');['a===\'menu\'','a===\'newgame\'','a===\'continue\'','a===\'saves\'','a===\'menusettings\'','a===\'delete-save\''].forEach(x=>assert.ok(a.indexOf(x)>=0,x));});
+console.log('\nMain menu: '+pass+' passed, '+fail+' failed');process.exit(fail?1:0);
