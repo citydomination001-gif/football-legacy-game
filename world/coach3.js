@@ -140,6 +140,7 @@ function skipByes(v){
 }
 function ensure3(v){
  m3def(v);
+ try{fixSquadGK(FL_World.getSquad(W,nowS().clubId,'SENIOR'));}catch(e){}
  if(!Array.isArray(v.xi))v.xi=[];
  if(!v.roles)v.roles={};if(!v.duties)v.duties={};
  if(!v.season)v.season=buildSeason(leagueNow());
@@ -163,7 +164,7 @@ function autoPick(v){
  var used={},out=[];var slots=formSlots(v);
  slots.forEach(function(s){
   var g=grp3(s[0]),best=null,bs=-1;
-  arr.forEach(function(p){if(used[p.id])return;var cp=compat(p.pos,s[0]);if(cp<=0)return;var sc=p.overall*cp+(cp===1?12:0);if(sc>bs){bs=sc;best=p;}});
+  arr.forEach(function(p){if(used[p.id])return;var cp=compat(p.pos,s[0]);if(cp<=0)return;var sc=p.overall*cp+(cp===1?25:(cp>=0.9?-10:-25));if(sc>bs){bs=sc;best=p;}});
   if(!best){arr.forEach(function(p){if(!used[p.id]&&!best)best=p;});}
   if(best){used[best.id]=1;out.push(best.id);}
  });
@@ -191,7 +192,7 @@ function myPlayers(v){
  var arr=sqNow(),ids=resolveXI(v);return {ids:ids,players:ids.map(function(id){return playerById(arr,id)||null;}),slots:formSlots(v)};
 }
 function oppPlayers(oppId){
- var arr=FL_World.getSquad(W,oppId,'SENIOR');
+ var arr=FL_World.getSquad(W,oppId,'SENIOR');fixSquadGK(arr);
  var gk=arr.filter(function(p){return p.pos==='GK';}).sort(function(a,b){return b.overall-a.overall;})[0];
  var rest=arr.filter(function(p){return p!==gk;}).sort(function(a,b){return b.overall-a.overall;}).slice(0,10);
  return gk?[gk].concat(rest):rest.slice(0,11);
@@ -205,6 +206,13 @@ function teamStats(players){
  var out=clean.filter(function(p){return p.pos!=='GK';});if(!out.length)out=clean;
  var att=avg(out,attVal),def=avg(out,defVal)*0.78+gk*0.22;
  return {att:att,def:def,overall:avg(clean,function(p){return p.overall;}),fit:avg(clean,function(p){return p.fitness||85;}),morale:avg(clean,function(p){return p.morale||70;})};
+}
+
+function fixSquadGK(arr){
+ if(!arr||arr.some(function(p){return p.pos==='GK';}))return arr;
+ var cand=arr.slice().sort(function(a,b){return (a.overall||50)-(b.overall||50);})[0];
+ if(cand){cand.pos='GK';cand.attrs=cand.attrs||{};cand.attrs.defending=Math.max(cand.attrs.defending||50,55);cand.attrs.shooting=Math.round((cand.attrs.shooting||50)*0.5);var ks=Object.keys(cand.attrs);cand.overall=Math.round(ks.reduce(function(a,k){return a+cand.attrs[k];},0)/Math.max(1,ks.length));cand._x=null;}
+ return arr;
 }
 
 /* ----- tactics modifiers ----- */
@@ -276,7 +284,7 @@ function simChance(v,m,side,myEff,oppEff){
  st.shots++;st.xg+=q;
  var sh=pickShooter(v,m,side);if(!sh)return;var ps=isMy?psOf(m,sh.id):null;
  if(Math.random()<q*1.12){
-  st.sot++;m.score[side]++;var sc=m.score.h+' - '+m.score.a;
+  st.sot++;m.score[side]++;var sc=myScore(m)+' - '+oppScore(m);
   var assistId=Math.random()<0.68?pickAssist(v,m,side,sh.id):null;
   if(ps){ps.goals++;ps.shots++;ps.onTarget++;ps.rating=clamp(ps.rating+1.05,3,10);if(assistId){var ap=psOf(m,assistId);ap.assists++;ap.rating=clamp(ap.rating+0.5,3,10);}}
   var extra=assistId?' — ασίστ: '+playerName(assistId):'';
@@ -401,6 +409,9 @@ function doSub(v,outId,inId){
  var arr=sqNow(),pin=arr.find(function(p){return p.id===inId;});
  if(!pin||m.myIds.indexOf(inId)>=0){toast('Ο παίκτης δεν είναι στον πάγκο.');return;}
  if(v.injuries&&v.injuries[inId]){toast('Ο παίκτης είναι τραυματίας.');return;}
+ var slotPos=m.mySlots[i]?m.mySlots[i][0]:'';
+ if(slotPos==='GK'&&pin.pos!=='GK'){toast('Για τη θέση του τερματοφύλακα χρειάζεται τερματοφύλακας.');return;}
+ if(slotPos!=='GK'&&pin.pos==='GK'){toast('Ο τερματοφύλακας μπαίνει μόνο στη θέση του.');return;}
  var pout=findP(outId);m.myIds[i]=inId;m.subsUsed++;psOf(m,inId);
  addEvent(m,m.minute,'sub',m.mySide,'🔁 Αλλαγή: '+((pout&&pout.name)||'Παίκτης')+' → '+pin.name);
  redraw();
@@ -557,7 +568,8 @@ function vFixtures3(v){
  var live=v.match&&!v.match.finished;
  var rows='';
  for(var r=0;r<s.rounds.length;r++){
-  var fx=fixtureForRound(s,r,cid);if(!fx)continue;
+  var fx=fixtureForRound(s,r,cid);
+  if(!fx){rows+='<tr'+(r===s.round?' style="background:#B1CF5F14"':'')+'><td>'+(r+1)+'</td><td colspan="4" class="muted">Ρεπό — η ομάδα σου δεν αγωνίζεται αυτή την αγωνιστική</td></tr>';continue;}
   var opp=B.club(fx.oppId);var res=(s.results[r]||[]).find(function(x){return x.h===fx.home&&x.a===fx.away;});
   var out='—',cls='muted',badge='';
   if(res){var gf=fx.isHome?res.hg:res.ag,ga=fx.isHome?res.ag:res.hg;out=gf+'-'+ga;cls='';badge=gf>ga?'<span class="badge g">Ν</span>':gf===ga?'<span class="badge">Ι</span>':'<span class="badge r">Ή</span>';}
