@@ -62,7 +62,7 @@ function renderCoach(tabId){const c=club(S.clubId),l=league(c.league),sq=FL_Worl
  return `<div class="layout">${rail(TABS.coach,'home').replace('class=""','')}${''}</div>`; // placeholder replaced below
 }
 function renderCoachFull(tabId){const c=club(S.clubId);return `${roleHeader()}<div class="layout">${rail(TABS.coach,tabId)}<main class="main">${renderCoachBody(tabId)}</main></div>`}
-function renderCoachBody(tabId){
+function renderCoachBody(tabId){if(window.FL_COACH_V2&&window.FL_COACH_V2.has(tabId))return window.FL_COACH_V2.render(tabId);
  const c=club(S.clubId),l=league(c.league),sq=FL_World.getSquad(W,S.clubId,'SENIOR'),rs=S.coach||(S.coach={trained:0,focus:'balanced',formation:'4-3-3',promoted:[],confidence:60,notes:[]});
  let body='';
  if(tabId==='home'){const f=fixturesFor(c.league)[0];body=`<div class="panel"><div class="row between"><div><h2>${esc(c.name)}</h2><div class="muted">${esc(l.name)} · ${esc(country(c.country).name)} ${country(c.country).flag}</div></div><div><span class="pill">Ικανότητα ${c.reputation}</span><span class="pill">Στάδιο ${c.capacity.toLocaleString()} θέσεις</span></div></div></div><div class="grid2"><div class="panel"><h3>Επόμενος αγώνας</h3><div class="row"><b>${esc(c.name)}</b><span class="muted">vs</span><b>${f?esc(club(f.oppId).name):'—'}</b></div><div class="small muted mt">${f?(f.home?'Εντός':'Εκτός')+' · Αγωνιστική '+f.round:'—'}</div><button class="btn mt" data-act="play-coach-match">Προχώρα στον αγώνα</button></div><div class="panel"><h3>Κατάσταση ομάδας</h3><div class="statgrid"><div class="stat"><b>${sq.length}</b><span>Παίκτες</span></div><div class="stat"><b>${Math.round(sq.reduce((a,p)=>a+p.overall,0)/sq.length)}</b><span>Μέσος όρος</span></div><div class="stat"><b>${Math.round(sq.reduce((a,p)=>a+p.fitness,0)/sq.length)}%</b><span>Φυσική κατάσταση</span></div><div class="stat"><b>${rs.promoted.length}</b><span>Προωθημένοι U19</span></div></div></div></div><div class="panel"><h3>Βαθμολογία</h3>${tableHtml(c.league)}</div>`;}
@@ -226,6 +226,7 @@ document.addEventListener('click',function(e){const b=e.target.closest('[data-ac
  if(a==='toggle-sfx'){if(!S.settings)S.settings={lang:'ΕΛ',cur:'EUR',music:true,sfx:true};S.settings.sfx=!S.settings.sfx;save();render();return;}
  }catch(err){console.error(err);toast('Σφάλμα: '+err.message);}
 });
+window.FL_BRIDGE={get S(){return S;},W:W,club:club,league:league,country:country,money:money,esc:esc,toast:toast,save:save,render:render,settingsHtml:settingsHtml,squadTable:squadTable,tableHtml:tableHtml,tableFor:tableFor,fixturesFor:fixturesFor,fixtureHtml:fixtureHtml,findPlayerById:findPlayerById,attrBar:attrBar,TABS:TABS,ROLE_INFO:ROLE_INFO};
 window.addEventListener('load',render);
 if(document.readyState==='complete'||document.readyState==='interactive')render();
 })();
