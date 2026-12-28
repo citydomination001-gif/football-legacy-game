@@ -5,8 +5,9 @@ const KEY='fl_ultimate_v1';
 let S = null;
 let loadIssue = null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){loadIssue=e;}
-if(!S) S={screen:'splash',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};
-if(window.FLSave){try{S=window.FLSave.migrate(S);}catch(e){loadIssue=e;S={screen:'splash',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};}}
+if(!S) S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};
+if(window.FLSave){try{S=window.FLSave.migrate(S);}catch(e){loadIssue=e;S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};}}
+if(S.screen==='splash'||S.screen==='select'||S.screen==='game'||!S.screen)S.screen='menu';
 const ROLE_INFO={
  coach:{name:'Προπονητής',icon:'🧑‍🏫',ref:'Football Manager Mobile 27',short:'Μενού FM Mobile, 16 καρτέλες, προπόνηση, τακτική, μεταγραφές, ακαδημία, ιατρικό, editor.'},
  player:{name:'Παίκτης',icon:'⚽',ref:'Football Superstar 2 + Football Legacy',short:'Καριέρα από 16 ως τη σύνταξη: ικανότητες, συμβόλαια, σχέσεις, χορηγοί, ζωή, ματς.'},
@@ -30,10 +31,14 @@ function toast(msg){const t=document.createElement('div');t.textContent=msg;t.st
 function club(id){return W.clubBy[id]}
 function league(id){return W.leagueBy[id]}
 function country(cc){return W.countryBy[cc]}
+function careerExists(){return !!(S.role&&ROLE_INFO[S.role]&&S.clubId&&W.clubBy[S.clubId]);}
 function refresh(){render()}
 function setRole(r){S.role=r;S.screen='select';S.sel={step:'continent',continent:null,country:null,league:null,club:null};S.tab=COMMON_TABS[0][0];save();render()}
+function newGame(){if(careerExists()&&window.confirm&&!window.confirm('Το νέο παιχνίδι θα αντικαταστήσει το αποθηκευμένο. Συνέχεια;'))return;const st=S.settings||{lang:'ΕΛ',cur:'EUR',music:true,sfx:true};S={screen:'roles',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null,settings:st};save();render();}
+function continueCareer(){if(!careerExists()){toast('Δεν υπάρχει αποθηκευμένο παιχνίδι.');return;}S.screen='game';if(!S.tab)S.tab=COMMON_TABS[0][0];save();render();}
+function deleteSave(){if(!window.confirm||!window.confirm('Να διαγραφεί το αποθηκευμένο παιχνίδι;'))return;const st=S.settings||{lang:'ΕΛ',cur:'EUR',music:true,sfx:true};try{localStorage.removeItem(KEY);}catch(e){}S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null,settings:st};save();render();toast('Το αποθηκευμένο παιχνίδι διαγράφηκε.');}
 function startCareer(cid){S.clubId=cid;S.screen='game';S.tab=COMMON_TABS[0][0];const c=club(cid);if(S.role==='coach'){S.coach={trained:0,focus:'balanced',formation:'4-3-3',promoted:[],confidence:60,notes:[]};}if(S.role==='player'){const y=FL_World.getSquad(W,cid,'U19')[2]||FL_World.getSquad(W,cid,'U19')[0];S.pc={name:'Alex Reed',pos:y.pos,age:16,xp:500,money:50000,rep:12,apps:0,goals:0,assists:0,rating:0,attrs:{pace:64,shooting:58,passing:62,dribbling:65,defending:45,physical:55,technique:61,mental:58},relations:{agent:50,parents:70,manager:52,teammates:55,fans:35},assets:[],clubId:cid,seasonGoals:0};}if(S.role==='president'){S.pres={cash:c.balance,ticket:25,confidence:62,invested:0,sponsors:[]};}if(S.role==='referee'){S.ref={level:0,points:0,matches:0,score:0,money:1500,history:[],incident:null,feedback:''};}if(S.role==='agent'){S.agent={cash:25000,rep:10,clients:[],scouts:1,commission:8,offers:[]};}save();render();}
-function roleHeader(){const c=club(S.clubId),r=ROLE_INFO[S.role];return `<div class="top"><div class="row"><button class="btn alt small" data-act="roles">‹ Ρόλοι</button><div><b>${esc(c.name)}</b> <span class="muted small">· ${esc(r.name)} · ${esc(league(c.league).name)}</span></div></div><div class="row"><span class="pill">⚽ ${W.stats.clubs} σύλλογοι · ${W.stats.leagues} πρωταθλήματα</span><span class="date">${esc(S.date)}</span></div></div>`}
+function roleHeader(){const c=club(S.clubId),r=ROLE_INFO[S.role];return `<div class="top"><div class="row"><button class="btn alt small" data-act="menu">‹ Μενού</button><div><b>${esc(c.name)}</b> <span class="muted small">· ${esc(r.name)} · ${esc(league(c.league).name)}</span></div></div><div class="row"><span class="pill">⚽ ${W.stats.clubs} σύλλογοι · ${W.stats.leagues} πρωταθλήματα</span><span class="date">${esc(S.date)}</span></div></div>`}
 function rail(tabs,active){return `<aside class="rail">${tabs.map(t=>`<button class="${t[0]===active?'on':''}" data-act="tab" data-id="${t[0]}" title="${esc(t[1])}">${t[2]}<span style="display:none">${esc(t[1])}</span></button>`).join('')}</aside>`}
 function tabsBar(tabs,active){return `<div class="chips">${tabs.map(t=>`<button class="chip ${t[0]===active?'on':''}" data-act="tab" data-id="${t[0]}">${t[2]} ${esc(t[1])}</button>`).join('')}</div>`}
 function squadTable(cid,group,opts){opts=opts||{};const arr=(window.FLPlayerModel?FLPlayerModel.ensureSquad(W,cid,group||'SENIOR'):FL_World.getSquad(W,cid,group||'SENIOR')).slice().sort((a,b)=>b.overall-a.overall);return `<table><thead><tr><th>#</th><th>Παίκτης</th><th>Θέση</th><th>Ηλ.</th><th>Ικαν.</th><th>Δυναμ.</th><th>Αξία</th></tr></thead><tbody>${arr.map(p=>`<tr><td>${p.number}</td><td><b>${esc(p.name)}</b></td><td><span class="badge">${esc(p.pos)}</span></td><td>${p.age}</td><td class="${p.overall>=80?'teal':p.overall>=70?'gold':''}"><b>${p.overall}</b></td><td>${p.potential}</td><td>${money(p.value)}</td></tr>`).join('')}</tbody></table>`}
@@ -182,7 +187,10 @@ function renderSelect(){const sel=S.sel||(S.sel={step:'continent'});const r=ROLE
  else if(sel.step==='league'){subtitle='Διάλεξε πρωτάθλημα';const L=W.leagues.filter(l=>l.country===sel.country);content=`<div class="tilegrid">${L.map(l=>`<button class="tile" data-act="league" data-id="${l.id}"><span class="em">🏆</span><span class="nm">${esc(l.name)}</span><span class="sub">${l.clubs.length} ομάδες</span></button>`).join('')}</div>`;}
  else if(sel.step==='club'){const l=league(sel.league);subtitle='Διάλεξε σύλλογο';content=`<div class="tilegrid">${l.clubs.map(id=>{const c=club(id);return `<button class="tile" data-act="club" data-id="${c.id}"><span class="em">🛡️</span><span class="nm">${esc(c.name)}</span><span class="sub">Ικανότητα ${c.reputation}</span></button>`}).join('')}</div>`;}
  return `<div class="top"><div class="row"><button class="btn alt small" data-act="backsel">‹ Πίσω</button><div><b>Select Team</b> <span class="muted small">· ${esc(r.name)} · ${esc(subtitle)}</span></div></div><div class="row"><span class="pill">${W.stats.clubs} σύλλογοι · ${W.stats.leagues} πρωταθλήματα</span></div></div><div class="selectwrap"><div class="muted small">${esc(r.ref)} · Κοινή βάση για όλους τους ρόλους</div>${content}</div>`;}
-function renderSplash(){return `<div class="splash"><div class="brand">FOOTBALL LEGACY</div><div class="cards">${Object.keys(ROLE_INFO).map(k=>{const r=ROLE_INFO[k];return `<button class="card" data-act="setrole" data-id="${k}"><span class="icon">${r.icon}</span><h3>${r.name}</h3><p class="mt">${esc(r.short)}</p></button>`}).join('')}</div></div>`;}
+function renderSplash(){return `<div class="splash"><div class="row"><button class="btn alt small" data-act="menu">‹ Αρχικό μενού</button></div><div class="brand">FOOTBALL LEGACY</div><div class="cards">${Object.keys(ROLE_INFO).map(k=>{const r=ROLE_INFO[k];return `<button class="card" data-act="setrole" data-id="${k}"><span class="icon">${r.icon}</span><h3>${r.name}</h3><p class="mt">${esc(r.short)}</p></button>`}).join('')}</div></div>`;}
+function renderMenu(){const has=careerExists();const c=has?club(S.clubId):null;const r=has?ROLE_INFO[S.role]:null;return `<div class="splash"><div class="brand">FOOTBALL LEGACY</div><div class="cards"><button class="card" data-act="newgame"><span class="icon">⚽</span><h3>Νέο Παιχνίδι</h3><p class="mt">Διάλεξε ρόλο και ξεκίνα καινούργια καριέρα.</p></button><button class="card" data-act="continue"><span class="icon">▶️</span><h3>Συνέχεια</h3><p class="mt">${has?esc(c.name)+' · '+esc(r.name):'Δεν υπάρχει αποθηκευμένο παιχνίδι.'}</p>${has?'<p class="small muted mt">'+esc(league(c.league).name)+' · '+esc(S.date)+'</p>':''}</button><button class="card" data-act="saves"><span class="icon">💾</span><h3>Φορτώσεις</h3><p class="mt">${has?'Άνοιγμα αποθηκευμένου παιχνιδιού.':'Κενή λίστα αποθηκεύσεων.'}</p></button><button class="card" data-act="menusettings"><span class="icon">⚙️</span><h3>Ρυθμίσεις</h3><p class="mt">Γλώσσα, νόμισμα, μουσική, ήχοι, backup.</p></button></div></div>`;}
+function renderSaves(){const has=careerExists();const c=has?club(S.clubId):null;const r=has?ROLE_INFO[S.role]:null;return `<div class="splash"><div class="row between"><button class="btn alt small" data-act="menu">‹ Αρχικό μενού</button><div class="brand" style="font-size:24px;margin:0">ΦΟΡΤΩΣΕΙΣ</div><span></span></div>${has?`<div class="cards"><div class="card" style="text-align:left"><span class="icon">${r.icon}</span><h3>${esc(c.name)}</h3><p>${esc(r.name)} · ${esc(league(c.league).name)}</p><p class="small muted mt">${esc(S.date)}</p><div class="row mt"><button class="btn" data-act="continue">Συνέχεια</button><button class="btn warn small" data-act="delete-save">Διαγραφή</button></div></div></div>`:`<div class="panel"><p class="muted">Δεν υπάρχει αποθηκευμένο παιχνίδι.</p></div>`}<div class="row mt" style="justify-content:center"><button class="btn alt" data-act="menu">Πίσω</button></div></div>`;}
+function renderMenuSettings(){return `<div class="splash"><div class="row between"><button class="btn alt small" data-act="menu">‹ Αρχικό μενού</button><div class="brand" style="font-size:24px;margin:0">ΡΥΘΜΙΣΕΙΣ</div><span></span></div>${settingsHtml()}</div>`;}
 function renderRoleBody(r,tab){
  const commonIds=COMMON_TABS.map(t=>t[0]);
  if(!commonIds.includes(tab)){
@@ -205,13 +213,19 @@ function renderRoleBody(r,tab){
  if(tab==='settings') return settingsHtml();
  return renderCoachBody(tab);
 }
-function render(){const app=$('app');if(S.screen==='splash'||!S.role){app.innerHTML=renderSplash();return;}if(S.screen==='select'){app.innerHTML=renderSelect();return;}const r=S.role;const allValid=Object.values(TABS).some(arr=>arr.some(t=>t[0]===S.tab));if(!allValid){S.tab=COMMON_TABS[0][0];save();}const active=COMMON_TABS.some(t=>t[0]===S.tab)?S.tab:'home';const body=renderRoleBody(r,S.tab);app.innerHTML=roleHeader()+`<div class="layout">${rail(COMMON_TABS,active)}<main class="main">${body}</main></div>`;}
+function render(){const app=$('app');if(S.screen==='menu'){app.innerHTML=renderMenu();return;}if(S.screen==='roles'){app.innerHTML=renderSplash();return;}if(S.screen==='saves'){app.innerHTML=renderSaves();return;}if(S.screen==='menusettings'){app.innerHTML=renderMenuSettings();return;}if(S.screen==='select'){app.innerHTML=renderSelect();return;}if(S.screen!=='game'||!S.role||!S.clubId){S.screen='menu';app.innerHTML=renderMenu();return;}const r=S.role;const allValid=Object.values(TABS).some(arr=>arr.some(t=>t[0]===S.tab));if(!allValid){S.tab=COMMON_TABS[0][0];save();}const active=COMMON_TABS.some(t=>t[0]===S.tab)?S.tab:'home';const body=renderRoleBody(r,S.tab);app.innerHTML=roleHeader()+`<div class="layout">${rail(COMMON_TABS,active)}<main class="main">${body}</main></div>`;}
 function findPlayerById(id){for(const key in W.players){const arr=W.players[key];const p=arr&&arr.find(x=>x.id===id);if(p)return p;}const parts=String(id).split('|');if(parts.length===2){const cid=parts[0],g=parts[1].split('-')[0];const p=FL_World.getSquad(W,cid,g).find(x=>x.id===id);return p||null;}return null;}
 
 document.addEventListener('click',function(e){const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const id=b.dataset.id;
  try{
  if(a==='setrole'){setRole(id);return;}
- if(a==='roles'){S.screen='splash';save();render();return;}
+ if(a==='menu'){S.screen='menu';save();render();return;}
+ if(a==='roles'){S.screen='roles';save();render();return;}
+ if(a==='newgame'){newGame();return;}
+ if(a==='continue'){continueCareer();return;}
+ if(a==='saves'){S.screen='saves';save();render();return;}
+ if(a==='menusettings'){S.screen='menusettings';save();render();return;}
+ if(a==='delete-save'){deleteSave();return;}
  if(a==='tab'){S.tab=id;save();render();return;}
  if(a==='export-save'){downloadSave();return;}
  if(a==='toast'){toast(b.dataset.msg||'OK');return;}
@@ -219,7 +233,7 @@ document.addEventListener('click',function(e){const b=e.target.closest('[data-ac
  if(a==='country'){S.sel.country=id;S.sel.step='league';save();render();return;}
  if(a==='league'){S.sel.league=id;S.sel.step='club';save();render();return;}
  if(a==='club'){startCareer(id);return;}
- if(a==='backsel'){const s=S.sel;if(s.step==='club')s.step='league';else if(s.step==='league')s.step='country';else if(s.step==='country')s.step='continent';else{S.screen='splash';S.role=null;}save();render();return;}
+ if(a==='backsel'){const s=S.sel;if(s.step==='club')s.step='league';else if(s.step==='league')s.step='country';else if(s.step==='country')s.step='continent';else{S.screen='roles';S.role=null;}save();render();return;}
  if(a==='formation'){S.coach.formation=id;save();render();return;}
  if(a==='focus'){S.coach.focus=id;save();render();return;}
  if(a==='train'){S.coach.trained++;toast('Ολοκληρώθηκε προπονητική συνεδρία');save();render();return;}
@@ -250,7 +264,7 @@ document.addEventListener('click',function(e){const b=e.target.closest('[data-ac
  if(a==='toggle-sfx'){if(!S.settings)S.settings={lang:'ΕΛ',cur:'EUR',music:true,sfx:true};S.settings.sfx=!S.settings.sfx;save();render();return;}
  }catch(err){console.error(err);toast('Σφάλμα: '+err.message);}
 });
-window.FL_BRIDGE={get S(){return S;},W:W,club:club,league:league,country:country,money:money,esc:esc,toast:toast,save:save,render:render,settingsHtml:settingsHtml,squadTable:squadTable,tableHtml:tableHtml,tableFor:tableFor,fixturesFor:fixturesFor,fixtureHtml:fixtureHtml,findPlayerById:findPlayerById,attrBar:attrBar,TABS:TABS,ROLE_INFO:ROLE_INFO};
+window.FL_BRIDGE={get S(){return S;},W:W,club:club,league:league,country:country,money:money,esc:esc,toast:toast,save:save,render:render,settingsHtml:settingsHtml,squadTable:squadTable,tableHtml:tableHtml,tableFor:tableFor,fixturesFor:fixturesFor,fixtureHtml:fixtureHtml,findPlayerById:findPlayerById,attrBar:attrBar,TABS:TABS,ROLE_INFO:ROLE_INFO,careerExists:careerExists,newGame:newGame,continueCareer:continueCareer,deleteSave:deleteSave,renderMenu:renderMenu,renderSaves:renderSaves,renderMenuSettings:renderMenuSettings};
 window.addEventListener('load',render);
 if(document.readyState==='complete'||document.readyState==='interactive')render();
 })();
