@@ -59,6 +59,10 @@ Release date: 2026-12-28
 - Added `FLHardening` module inventory/safe wrapper/a11y helper; Settings shows Simulation Core modules.
 - Unified build at **4.0.0**; cache-busting query versions bumped.
 
+## Coach UI integration (4.0.0)
+- Added `world/ui/coach_v4_bridge.js`: live 4.0 Simulation Core panels and actions in every coach tab (home, training, tactics, staff, medical, finances, board, youth, transfers, scouting, inbox).
+- Wired `FLFinance`, `FLBoard`, `FLStaffModel`, `FLStaffLifecycle`, `FLAcademy`, `FLTransfer` and `FLTraining` to real UI buttons and state.
+
 ## Verification
 - Node syntax checks on all active world, core and domain scripts.
 - Tests: stage1, stage2, stage3, stage4, stage5, stage6, stages7_15.
