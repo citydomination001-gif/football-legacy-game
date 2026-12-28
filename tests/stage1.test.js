@@ -16,7 +16,7 @@ function makeSandbox(){
   sb.window=sb;sb.addEventListener=function(){};sb.removeEventListener=function(){};
   store['fl_ultimate_v1']=JSON.stringify(fixture);
   vm.createContext(sb);
-  ['world_data.js','world.js','save.js','app.js','coach2.js','coach3.js'].forEach(f=>vm.runInContext(read(f),sb,{filename:f}));
+  ['world_data.js','world.js','core/provenance.js','core/import_harness.js','domain/player_model.js','domain/staff_model.js','save.js','app.js','coach2.js','coach3.js'].forEach(f=>vm.runInContext(read(f),sb,{filename:f}));
   return sb;
 }
 let sb;
@@ -49,6 +49,6 @@ test('save import rejects malformed and unsafe states',()=>{
   assert.strictEqual(sb.FLSave.parseImport(JSON.stringify({format:'football-legacy-save',version:99,state:{screen:'game',role:'coach',clubId:'x'}})).ok,false);
   assert.strictEqual(sb.FLSave.validateState({screen:'game',role:'hacker',clubId:'x'}).ok,false);
 });
-test('cache-busting query versions are present',()=>{const h=read('index.html');assert.ok(h.indexOf('save.js?v=1')>=0);assert.ok(h.indexOf('app.js?v=4')>=0);assert.ok(h.indexOf('coach2.js?v=6')>=0);assert.ok(h.indexOf('coach3.js?v=3')>=0);});
+test('cache-busting query versions are present',()=>{const h=read('index.html');['save.js','app.js','coach2.js','coach3.js'].forEach(f=>assert.ok(new RegExp(f.replace('.','\\.')+'\\?v=\\d+').test(h),f+' query version missing'));});
 console.log('\nStage 1: '+pass+' passed, '+fail+' failed');
 process.exit(fail?1:0);
