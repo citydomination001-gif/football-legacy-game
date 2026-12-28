@@ -184,19 +184,6 @@ function actOld(a,id){
  if(a==='trainweek'){trainWeek();return;}
  if(a==='talk'){v.conf=Math.min(100,(v.conf==null?62:v.conf)+3);redraw();return;}
 }
-function trainWeek(){
- var v=st(),sq=sqOf();
- var f={verylow:0.3,low:0.6,normal:1,high:1.5,veryhigh:2}[v.ti]||1;
- var gained=0,inj=0;
- sq.forEach(function(p){
-  var room=Math.max(0,p.potential-p.overall);
-  if(room>1&&Math.random()<0.35*f){p.overall=Math.min(p.potential,p.overall+Math.max(1,Math.round(room*0.05*f)));gained++;}
-  p.fitness=Math.max(30,Math.min(100,p.fitness+(v.tf==='recovery'?8:-4)+ (v.days.filter(function(d){return d===0;}).length*3)));
-  if(v.ti==='veryhigh'&&Math.random()<0.04){p.fitness=Math.max(30,p.fitness-15);inj++;v.injuries[p.id]=1+Math.floor(Math.random()*3);}
- });
- v.week++;v.lastTrain='Ολοκληρώθηκε η εβδομάδα '+v.week+': '+gained+' παίκτες βελτιώθηκαν, '+inj+' τραυματισμοί.';
- alert(v.lastTrain);redraw();
-}
 window.FL_C2=function(k,i,val){
  var v=st();
  if(k==='role')v.roles[i]=val;
