@@ -219,12 +219,23 @@ function fixSquadGK(arr){
 function tacMods(v){
  var mm={verydef:{a:-0.17,d:0.2,c:0.9},def:{a:-0.1,d:0.13,c:0.96},cautious:{a:-0.04,d:0.06,c:0.98},balanced:{a:0,d:0,c:1},positive:{a:0.06,d:-0.04,c:1.03},attacking:{a:0.12,d:-0.09,c:1.06}}[v.ment]||{a:0,d:0,c:1};
  var a=1+mm.a,d=1+mm.d,c=mm.c;
- var tempo=Number(v.tempo||50),press=Number(v.press||50),line=Number(v.line||50),pass=Number(v.pass||50),m=m3def(v);
- a+=(tempo-50)/500+(line-50)/700;
- d+=(press-50)/800+(50-line)/800;
+ var tempo=Number(v.tempo||50),press=Number(v.press||50),line=Number(v.line||50),pass=Number(v.pass||50),width=Number(v.width==null?50:v.width),m=m3def(v);
+ a+=(tempo-50)/500+(line-50)/700+(width-50)/1400;
+ d+=(press-50)/800+(50-line)/800+((50-width)/1400);
+ c+=Math.abs(width-50)/2500;
  if(m.counter)a+=0.04;if(m.offside)d+=0.035;if(m.aggro>65)d-=0.02;else if(m.aggro<35)d+=0.02;
  if(m.waste>65&&v.ment==='verydef')c*=0.92;
- return {att:Math.max(0.55,a),def:Math.max(0.55,d),chance:Math.max(0.7,c),tempo:tempo,press:press,pass:pass,line:line};
+ if(v.mark==='man'){d+=0.035;a-=0.01;if(press>65)d-=0.01;c+=0.01;}
+ var duties=v.duties||{},roles=v.roles||{},atk=0,defd=0,sup=0,creative=0,keys=Object.keys(duties);
+ keys.forEach(function(k){var x=String(duties[k]||'').toLowerCase();if(x==='attack')atk++;else if(x==='defend'||x==='stopper'||x==='cover')defd++;else if(x==='support')sup++;});
+ Object.keys(roles).forEach(function(k){if(/playmaker|winger|inside forward|trequartista|mezzala|enganche|wing-back|libero/i.test(String(roles[k]||'')))creative++;});
+ a+=(atk-defd)*0.009+creative*0.008;d+=(defd-atk)*0.007;c+=(creative*0.012)+(sup*0.002);
+ var pi=m.pi||{},cut=0,cross=0,passfirst=0,presspi=0;Object.keys(pi).forEach(function(id){var x=pi[id];if(x==='cut')cut++;if(x==='cross')cross++;if(x==='pass')passfirst++;if(x==='tk')presspi++;});
+ c+=(cut+cross)*0.006;c-=passfirst*0.004;d+=presspi*0.004;a+=cross*0.004;
+ function taker(id){var x=id?findP(id):null;if(!x)return 0.65;return (x.fm&&x.fm.attrs?((x.fm.attrs.free_kicks+x.fm.attrs.penalty_taking)/200):((x.overall||65)/100));}
+ var spq=(taker(v.pk)+taker(v.fk)+taker(v.cor))/3;c+=(spq-0.68)*0.07;
+ var capP=v.cap?findP(v.cap):null;if(capP)d+=0.006;
+ return {att:Math.max(0.55,a),def:Math.max(0.55,d),chance:Math.max(0.7,c),tempo:tempo,press:press,pass:pass,line:line,width:width,mark:v.mark||'zonal',duties:{attack:atk,defend:defd,support:sup},creative:creative,setPieceQuality:Math.round(spq*100)/100};
 }
 function addDays(dstr,n){var d=new Date(String(dstr||'2026-08-01')+'T12:00:00Z');if(isNaN(d.getTime()))d=new Date(Date.UTC(2026,7,1,12));d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 
@@ -259,15 +270,30 @@ function startMatch(v){
  addEvent(m,0,'info',mySide,'Σέντρα! '+clubNow().name+' vs '+m.oppName+' — Αγωνιστική '+(fx.round+1)+'.');
  return true;
 }
-function pickShooter(v,m,side){
+function shooterWeights(v,m,side,mode){
  var isMy=side===m.mySide;var ids=isMy?m.myIds:m.oppIds;var slots=isMy?m.mySlots:null;
  var wmap={FC:5.4,ST:5.4,AML:4.2,AMR:4.2,AM:3.6,ML:1.6,MR:1.6,MC:1.7,DM:0.5,DL:0.4,DR:0.4,DC:0.55,GK:0.01};
- var arr=[],tot=0;
+ var arr=[],piMap=isMy?(m3def(v).pi||{}):{};
  ids.forEach(function(id,i){
-  var p=findP(id);if(!p)return;var pos=isMy?slots[i][0]:p.pos;var w=wmap[pos]||1;
-  if(isMy){var pi=m3def(v).pi[id];if(pi==='shoot'&&['CM','AM','WD'].indexOf(grp3(pos))>=0)w*=1.5;if(pi==='run'&&['ST','AM','WD'].indexOf(grp3(pos))>=0)w*=1.3;if(pi==='stay'&&['FB','DC','DM'].indexOf(grp3(pos))>=0)w*=0.3;}
-  arr.push({p:p,id:id,w:w});tot+=w;
+  var p=findP(id);if(!p)return;var pos=isMy?slots[i][0]:p.pos;var w=wmap[pos]||1;var g=grp3(pos);
+  if(isMy){var pi=piMap[id];
+   if(pi==='shoot'&&['CM','AM','WD'].indexOf(g)>=0)w*=1.5;
+   if(pi==='run'&&['ST','AM','WD'].indexOf(g)>=0)w*=1.3;
+   if(pi==='stay'&&['FB','DC','DM'].indexOf(g)>=0)w*=0.3;
+   if(pi==='cut'&&['WD','AM','ST'].indexOf(g)>=0)w*=1.35;
+   if(pi==='cross'&&['WD','FB','AM'].indexOf(g)>=0)w*=1.2;
+   if(pi==='pass')w*=0.82;
+   if(pi==='width'&&['WD','AM','FB'].indexOf(g)>=0)w*=1.1;
+   if(pi==='tk')w*=0.62;
+   if(mode==='penalty'&&id===v.pk)w*=4.0;else if(mode==='freekick'&&id===v.fk)w*=2.6;else if(mode==='corner'&&id===v.cor)w*=1.7;
+   if(id===v.pk)w*=1.12;if(id===v.fk)w*=1.05;if(id===v.cap)w*=1.08;
+  }
+  arr.push({p:p,id:id,w:w});
  });
+ return arr;
+}
+function pickShooter(v,m,side,mode){
+ var arr=shooterWeights(v,m,side,mode),tot=0;arr.forEach(function(x){tot+=x.w;});
  var r=Math.random()*tot,acc=0;
  for(var i=0;i<arr.length;i++){acc+=arr[i].w;if(r<=acc)return arr[i];}
  return arr[arr.length-1]||null;
@@ -280,7 +306,8 @@ function pickAssist(v,m,side,scorerId){
 function simChance(v,m,side,myEff,oppEff){
  var isMy=side===m.mySide;var st=m.stats[side];
  var att=isMy?myEff.att:oppEff.att,def=isMy?oppEff.def:myEff.def;
- var q=clamp(0.055+(att-def)*0.004+Math.random()*0.075+(isMy?(m.boost.chance||0)*0.05:0),0.025,0.46);
+ var qBase=(window.FLCalibration?FLCalibration.xgShot(att,def,isMy?(m.boost.chance||0):0):0.055+(att-def)*0.004+(isMy?(m.boost.chance||0)*0.05:0));
+ var q=clamp(qBase+Math.random()*0.075,0.025,0.46);
  st.shots++;st.xg+=q;
  var sh=pickShooter(v,m,side);if(!sh)return;var ps=isMy?psOf(m,sh.id):null;
  if(Math.random()<q*1.12){
@@ -298,6 +325,21 @@ function simChance(v,m,side,myEff,oppEff){
   if(Math.random()<0.28){st.corners++;addEvent(m,m.minute,'corner',side,'🚩 Κόρνερ για '+sideName(m,side)+'.');}
  }
 }
+function simSetPiece(v,m,side,kind){
+ var isMy=side===m.mySide,st=m.stats[side],sh=pickShooter(v,m,side,kind);if(!sh)return null;
+ var p=sh.p,a=(p.fm&&p.fm.attrs)||{},base=p.attrs||{},chance=0;
+ if(kind==='penalty'){st.shots++;st.xg+=0.78;chance=clamp(0.68+(((a.penalty_taking||base.shooting||70)-70)/300),0.55,0.92);}
+ else if(kind==='freekick'){st.shots++;st.xg+=0.07;chance=clamp(0.045+(((a.free_kicks||base.technique||65)-65)/900),0.02,0.18);}
+ else if(kind==='corner'){st.corners++;st.shots++;st.xg+=0.035;chance=clamp(0.035+(((a.heading||base.physical||65)-65)/1100),0.015,0.14);}
+ else return null;
+ var ps=psOf(m,sh.id);
+ if(Math.random()<chance){st.sot++;m.score[side]++;ps.goals++;ps.shots++;ps.onTarget++;ps.rating=clamp(ps.rating+1.1,3,10);var sc=myScore(m)+' - '+oppScore(m);var label=kind==='penalty'?'⚽ ΠΕΝΑΛΤΙ ΓΚΟΛ! ':kind==='freekick'?'⚽ ΓΚΟΛ ΑΠΟ ΦΑΟΥΛ! ':'⚽ ΓΚΟΛ ΑΠΟ ΚΟΡΝΕΡ! ';addEvent(m,m.minute,kind,side,label+p.name+' ('+sideName(m,side)+') · '+sc);return 'goal';}
+ if(kind==='penalty'){st.sot++;ps.shots++;ps.onTarget++;addEvent(m,m.minute,kind,side,'🧤 Το πέναλτι του '+p.name+' ('+sideName(m,side)+') δεν βρήκε δίχτυα.');return 'miss';}
+ if(Math.random()<0.5){st.sot++;ps.shots++;ps.onTarget++;addEvent(m,m.minute,kind,side,(kind==='freekick'?'🧤 Απόκρουση στο φάουλ':'🧤 Απόκρουση στο κόρνερ')+' — '+p.name+' ('+sideName(m,side)+').');}
+ else{ps.shots++;addEvent(m,m.minute,kind,side,(kind==='freekick'?'↗️ Άστοχο φάουλ':'↗️ Ανώριμη κεφαλιά')+' — '+p.name+' ('+sideName(m,side)+').');}
+ return 'miss';
+}
+function maybeSetPiece(v,m,side){var r=Math.random();if(r<0.0012)simSetPiece(v,m,side,'penalty');else if(r<0.004)simSetPiece(v,m,side,'freekick');else if(r<0.012)simSetPiece(v,m,side,'corner');}
 function simMinute(v,m){
  var myP=playersFromIds(m.myIds),oppP=oppPlayersFromIds(m);
  var bsM=teamStats(myP),bsO=teamStats(oppP),tm=tacMods(v);
@@ -327,6 +369,7 @@ function simMinute(v,m){
  var pOpp=clamp(0.052+(oppAtt-myDef)*0.0017,0.012,0.115);
  if(Math.random()<pMy)simChance(v,m,m.mySide,myEff,oppEff);
  if(!m.finished&&Math.random()<pOpp)simChance(v,m,m.mySide==='h'?'a':'h',myEff,oppEff);
+ if(!m.finished){maybeSetPiece(v,m,m.mySide);maybeSetPiece(v,m,m.mySide==='h'?'a':'h');}
 }
 function makeHalfDecision(v,m){
  var diff=myScore(m)-oppScore(m);
@@ -439,6 +482,7 @@ function finishMatch(v,m){
   p.ratingSum=(p.ratingSum||0)+ps.rating;p.ratingCnt=(p.ratingCnt||0)+1;
   p.fitness=clamp(Math.round((p.fitness||85)-clamp(drain,2,14)),30,100);
   p.morale=clamp(Math.round((p.morale||70)+(gf>ga?4:gf===ga?1:-3)),20,100);
+  try{if(window.FLPlayerModel){FLPlayerModel.ensure(p);FLPlayerModel.addAppearance(p,{minutes:90,goals:ps.goals||0,assists:ps.assists||0,rating:ps.rating,yellow:(m.yellow&&m.yellow[id])||0,start:true});}}catch(e){}
  });
  // date/week
  try{B.S.date=addDays(B.S.date,7);}catch(e){}
@@ -559,7 +603,7 @@ function vReport3(v){
  var rows=tableRows(v.season),pos=myPos(v.season);
  return '<div class="panel"><div class="small muted">ΤΕΛΙΚΟ ΑΠΟΤΕΛΕΣΜΑ · ΑΓΩΝΙΣΤΙΚΗ '+(m.round+1)+'</div><h2 style="margin:4px 0">'+esc(c.name)+' '+my+'-'+op+' '+esc(m.oppName)+'</h2><div class="badge" style="background:'+res[1]+';color:#012806;font-weight:800">'+res[0]+'</div><div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="m3:home">Στην Αρχική</button>'+(seasonOver(v)?'<button class="btn alt" data-act="m3:newseason">Νέα σεζόν</button>':'<button class="btn alt" data-act="m3:prematch">Προετοιμασία επόμενου</button>')+'<button class="btn alt" data-act="m3:tab" data-id="table">Βαθμολογία</button></div></div>'+
  '<div class="grid2"><div class="panel"><h3>Στατιστικά</h3>'+matchStatTable(m)+'</div><div class="panel"><h3>Κορυφαίοι της ομάδας</h3><table><thead><tr><th>Παίκτης</th><th>Γκολ</th><th>Ασίστ</th><th>Βαθμ.</th></tr></thead><tbody>'+perf.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+x.goals+'</td><td>'+x.assists+'</td><td><b>'+x.rating.toFixed(1)+'</b></td></tr>';}).join('')+'</tbody></table><div class="small muted mt">Θέση στη βαθμολογία: <b>'+(pos||'—')+'</b> · Εμπιστοσύνη διοίκησης: <b>'+(v.conf==null?62:v.conf)+'%</b></div></div></div>'+
- '<div class="panel"><h3>Λεπτό προς λεπτό</h3>'+m.events.filter(function(e){return e.type==='goal'||e.type==='card'||e.type==='tactic'||e.type==='sub'||e.type==='info';}).map(function(e){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #31563C;'+(e.type==='goal'?'color:#B1CF5F;font-weight:800':'')+'"><b>'+e.min+'′</b> '+esc(e.text)+'</div>';}).join('')+'</div>';
+ '<div class="panel"><h3>Λεπτό προς λεπτό</h3>'+m.events.filter(function(e){return ['goal','card','red','tactic','sub','info','penalty','freekick','corner','save','chance'].indexOf(e.type)>=0;}).slice(-90).map(function(e){return '<div class="small" style="padding:4px 0;border-bottom:1px solid #31563C;'+(e.type==='goal'?'color:#B1CF5F;font-weight:800':'')+'"><b>'+e.min+'′</b> '+esc(e.text)+'</div>';}).join('')+'</div>';
 }
 
 /* ====================== FIXTURES & TABLE ====================== */
@@ -687,5 +731,5 @@ document.addEventListener('click',function(e){
  var a=el.getAttribute('data-act');if(!a||a.indexOf('m3:')!==0)return;
  try{act3(a.slice(3),el.getAttribute('data-id'),el);}catch(err){console.error(err);toast('Σφάλμα: '+err.message);}
 });
-window.FL_COACH3={FORMS:FORMS,FORM_LIST:FORM_LIST,startMatch:startMatch,advanceTo:advanceTo,chooseDecision:chooseDecision,doSub:doSub,newSeason:newSeason,V:V,act:act3};
+window.FL_COACH3={FORMS:FORMS,FORM_LIST:FORM_LIST,startMatch:startMatch,advanceTo:advanceTo,chooseDecision:chooseDecision,doSub:doSub,newSeason:newSeason,V:V,act:act3,__test:{tacMods:tacMods,pickShooter:pickShooter,shooterWeights:shooterWeights,simSetPiece:simSetPiece}};
 })();
