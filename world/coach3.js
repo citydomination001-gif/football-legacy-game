@@ -678,7 +678,7 @@ if(PREV){
    if(t==='table')return vTable3(v);
    return PREV.render?PREV.render(t):'';
   },
-  act:function(a,id){return false;},
+  act:function(a,id){return PREV&&PREV.act?PREV.act(a,id):false;},
   __c3:true
  };
 }
