@@ -1173,6 +1173,7 @@ function trainWeek(){
      recalc(p);
    }
  });
+ if(window.FLTraining){try{v.familiarity=FLTraining.familiarity(v);}catch(e){}}
  v.week++;
  v.lastTrain='Εβδομάδα '+v.week+': '+gained+' παίκτες βελτιώθηκαν, '+injuries+' νέοι τραυματισμοί'+(recovered?', '+recovered+' επέστρεψαν':'')+'.';
  toast(v.lastTrain);
