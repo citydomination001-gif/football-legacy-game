@@ -1,12 +1,68 @@
-# Football Legacy — World Edition · Release Notes & Stage Log
+# Football Legacy — World Edition 4.0.0 · Release Notes & Stage Log
 
-## 3.4.1 — Stage 1: Stabilization (2026-12-28)
+Release date: 2026-12-28
 
-- **D-01 fixed:** `FL_COACH_V2.act('trainweek')` now delegates through `coach3.js` to the legacy coach action layer, restoring the automatic Monday weekly training triggered by `nextday.js`.
-- **D-02 fixed:** removed the dead first duplicate `trainWeek()` in `world/coach2.js`; one hoisted implementation remains.
-- **D-07 fixed:** unified the active UI version to **3.4.1** in `world/index.html` and the splash screen.
-- **D-09 fixed:** added `world/save.js` (`FLSave`) and Settings → Backup & Επαναφορά. Users can download a JSON backup and import a previous save; import validates role, screen, clubId and coach state, rejects malformed/future backups, and confirms before replacing.
-- Added cache-busting query versions for the touched scripts.
-- Added regression fixtures and tests: `tests/fixtures/save_v34_min.json`, `tests/stage1.test.js`.
+## 4.0.0 — Full simulation core (Stages 1–15)
 
-**Verification:** `node tests/stage1.test.js` → 9 passed, 0 failed. All active JS files pass `node --check`.
+### Stage 1 — Stabilization
+- D-01: restored automatic Monday training by delegating `FL_COACH_V2.act('trainweek')` through `coach3` to the legacy coach layer.
+- D-02: removed the dead duplicate `trainWeek`.
+- D-07: unified the active version string.
+- D-09: added `FLSave` JSON backup/import with validation and confirmation.
+
+### Stage 2 — Data provenance & import harness
+- Added `FLProvenance` with all required tags: VERIFIED_REAL, IMPORTED_LICENSED, IMPORTED_OPEN, GENERATED, ESTIMATED, HISTORICAL, UNKNOWN.
+- Added offline `FLImport` (JSON/CSV, duplicate handling, merge-by-id, no network calls) and a clearly-labelled GENERATED demo pack.
+
+### Stage 3 — Save v2 & migrations
+- Save schema v2 adds `meta`: save_version, engine_version, data_version, created_at, updated_at, last_resolved_week, feature_flags, migrated_from.
+- Idempotent migration from legacy 3.4 saves; backup import migrates safely.
+
+### Stage 4 — Player & staff model
+- Deterministic 29-attribute generated player model (`FLPlayerModel`) plus season stat accumulation (apps, starts, goals, assists, minutes, cards, rating, MOTM).
+- Deterministic 7-role generated staff model (`FLStaffModel`) and Staff tab integration.
+
+### Stage 5 — Tactics v2
+- Consumes width, marking, roles, duties, player instructions (shoot/run/stay/cut/cross/pass/width/tk) and captain/penalty/free-kick/corner takers.
+- Set-piece takers influence chance quality and shooter selection.
+
+### Stage 6 — Match engine v2 core
+- Adds penalties, free kicks and corners with xG, shot/save/goal events and designated taker weighting.
+- Match appearances feed `FLPlayerModel` season stats.
+
+### Stage 7 — Calibration & match report v2
+- Added deterministic `FLCalibration` (xG, goal probability, Poisson outcomes, home advantage).
+- Match report shows set-piece, save and chance events alongside xG.
+
+### Stage 8 — Training, familiarity & medical
+- Added `FLTraining` weekly plans, focus-specific attribute growth, tactical familiarity and injury/medical status.
+
+### Stage 9 — Transfers & scouting v2
+- Added `FLTransfer`: valuation, noisy scout reports with confidence/verdict, deterministic offer generation, accept/reject.
+
+### Stage 10 — Staff lifecycle & team management
+- Added `FLStaffLifecycle`: renew, hire, release, team talks and morale summary.
+
+### Stage 11 — Board, objectives & manager career
+- Added `FLBoard`: club objectives, confidence evaluation, job security, season history.
+
+### Stage 12 — Finance & sponsorship ledger
+- Added `FLFinance`: ledger entries, ticket income, sponsor offers/signing, wages and weekly settlement.
+
+### Stage 13 — Youth academy & loans
+- Added `FLAcademy`: deterministic GENERATED intake, promotion to senior squad, loan offers, development.
+
+### Stage 14 — News/inbox, season review, data packs
+- Added `FLNews` (inbox push, match news, season review, read state) and wired the coach Inbox tab to `c2.inbox`.
+
+### Stage 15 — Hardening, a11y & cleanup
+- Added `FLHardening` module inventory/safe wrapper/a11y helper; Settings shows Simulation Core modules.
+- Unified build at **4.0.0**; cache-busting query versions bumped.
+
+## Verification
+- Node syntax checks on all active world, core and domain scripts.
+- Tests: stage1, stage2, stage3, stage4, stage5, stage6, stages7_15.
+
+## Data policy
+- Player and staff identities/ratings are original GENERATED models, not real-world scouting data.
+- No private API keys, no live private databases, no forbidden sources.
