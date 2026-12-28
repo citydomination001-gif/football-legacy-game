@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const ROOT=path.join(__dirname,'..');const W=path.join(ROOT,'world');const read=f=>fs.readFileSync(path.join(W,f),'utf8');
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/save_v34_min.json'),'utf8'));
+const store={'fl_ultimate_v1':JSON.stringify(fixture)};
+const doc={addEventListener(){},getElementById(){return null},querySelector(){return null},querySelectorAll(){return[]}};
+const sb={console,JSON,Math,Date,Object,Array,String,Number,Boolean,parseInt,parseFloat,isNaN,setTimeout,clearTimeout,document:doc,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}},URL:{createObjectURL(){return'blob:x'},revokeObjectURL(){}},Blob:function(){},FileReader:function(){},confirm:()=>true,alert(){}};
+sb.window=sb;sb.addEventListener=function(){};vm.createContext(sb);
+['world_data.js','world.js','core/provenance.js','core/import_harness.js','domain/player_model.js','domain/staff_model.js','save.js','app.js','coach2.js','coach3.js'].forEach(f=>vm.runInContext(read(f),sb,{filename:f}));
+const B=sb.FL_BRIDGE;const squad=sb.FLPlayerModel.ensureSquad(B.W,'eng101','SENIOR');
+let pass=0,fail=0;function test(n,f){try{f();console.log('PASS '+n);pass++;}catch(e){console.error('FAIL '+n+'\n  '+e.message);fail++;}}
+function baseV(){return {ment:'balanced',tempo:50,press:50,line:50,pass:50,width:50,mark:'zonal',roles:{},duties:{},pk:'',fk:'',cor:'',cap:'',m3:{counter:false,offside:true,waste:20,aggro:50,pi:{}}};}
+const T=sb.FL_COACH3.__test;
+test('width is consumed in attack and defence',()=>{const a=T.tacMods(Object.assign(baseV(),{width:85})),b=T.tacMods(Object.assign(baseV(),{width:15}));assert.ok(a.att>b.att,'wide should add attack');assert.ok(b.def>a.def,'narrow should add defence');assert.ok(a.width===85&&b.width===15);});
+test('man marking is consumed',()=>{const a=T.tacMods(Object.assign(baseV(),{mark:'man'})),b=T.tacMods(baseV());assert.ok(a.def>b.def);assert.strictEqual(a.mark,'man');});
+test('roles and duties are consumed',()=>{const b=T.tacMods(baseV());const atk=T.tacMods(Object.assign(baseV(),{duties:{5:'Attack',8:'Attack'},roles:{5:'Advanced Playmaker',8:'Inside Forward'}}));const dfd=T.tacMods(Object.assign(baseV(),{duties:{2:'Defend',3:'Defend',4:'Defend'}}));assert.ok(atk.att>b.att&&atk.chance>b.chance);assert.ok(dfd.def>b.def);assert.strictEqual(atk.creative,2);assert.strictEqual(atk.duties.attack,2);});
+test('set-piece takers change setPieceQuality and chance',()=>{const sorted=squad.slice().sort((a,b)=>((b.fm.attrs.free_kicks+b.fm.attrs.penalty_taking)-(a.fm.attrs.free_kicks+a.fm.attrs.penalty_taking)));const hi=sorted[0].id,lo=sorted[sorted.length-1].id;const a=T.tacMods(Object.assign(baseV(),{pk:hi,fk:hi,cor:hi,cap:hi})),b=T.tacMods(Object.assign(baseV(),{pk:lo,fk:lo,cor:lo,cap:lo}));assert.ok(a.setPieceQuality>b.setPieceQuality);assert.ok(a.chance>b.chance);});
+test('all PI choices change shooter weights',()=>{const p1=squad[0].id,p2=squad[1].id;function w(pi,key){const v=baseV();v.m3.pi={};if(pi)v.m3.pi[p2]=pi;if(key)v[key]=p2;const arr=T.shooterWeights(v,{mySide:'h',myIds:[p1,p2],mySlots:[['AM'],['AM']],oppIds:[],oppSlots:[]},'h');return arr[1].w/arr[0].w;}
+ assert.ok(w('shoot')>1.45);assert.ok(w('run')>1.25);assert.ok(w('cut')>1.3);assert.ok(w('cross')>1.15);assert.ok(w('width')>1.05);assert.ok(w('pass')<0.85);assert.ok(w('tk')<0.65);const vstay=baseV();vstay.m3.pi={};vstay.m3.pi[p2]='stay';const arrStay=T.shooterWeights(vstay,{mySide:'h',myIds:[p1,p2],mySlots:[['DC'],['DC']],oppIds:[],oppSlots:[]},'h');assert.ok(arrStay[1].w/arrStay[0].w<0.32);assert.ok(w('','pk')>1.1);assert.ok(w('','fk')>1.04);assert.ok(w('','cap')>1.07);});
+test('set-piece modes strongly prefer the designated taker',()=>{const p1=squad[0].id,p2=squad[1].id;const base={mySide:'h',myIds:[p1,p2],mySlots:[['AM'],['AM']],oppIds:[],oppSlots:[]};const v=baseV();v.pk=p2;v.fk=p2;v.cor=p2;const w=x=>T.shooterWeights(v,base,'h',x)[1].w/T.shooterWeights(v,base,'h',x)[0].w;assert.ok(w('penalty')>4.2);assert.ok(w('freekick')>2.7);assert.ok(w('corner')>1.7);});
+console.log('\nStage 5: '+pass+' passed, '+fail+' failed');process.exit(fail?1:0);
