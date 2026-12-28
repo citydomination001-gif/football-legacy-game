@@ -69,7 +69,7 @@ function st(){
    var W=B().W, sq=FL_World.getSquad(W,s.clubId,'SENIOR');
    s.c2={formation:'4-3-3',ment:'balanced',tempo:50,press:50,width:50,pass:50,line:50,mark:'zonal',roles:{},duties:{},xi:sq.slice(0,11).map(function(p){return p.id;}),
      cap:sq[0]?sq[0].id:null,pk:(sq.find(function(p){return p.pos==='FC';})||sq[0]||{}).id||null,fk:(sq[0]||{}).id||null,cor:(sq[0]||{}).id||null,
-     tf:'balanced',ti:'normal',days:['rest','general','general','general','general','general','match'],indiv:{},shortlist:[],offers:[],inbox:null,week:16,played:0,w:0,d:0,l:0,gf:0,ga:0,
+     tf:'balanced',ti:'normal',days:[0,1,1,1,2,4,6],indiv:{},shortlist:[],offers:[],inbox:null,week:16,played:0,w:0,d:0,l:0,gf:0,ga:0,
      scoutReports:[],staff:null,obj:null,jobs:null,injuries:{},susp:[]};
  }
  return s.c2;
@@ -175,7 +175,7 @@ function act(a,id){
  if(a==='mark'){v.mark=id;redraw();return;}
  if(a==='tf'){v.tf=id;redraw();return;}
  if(a==='ti'){v.ti=id;redraw();return;}
- if(a==='day'){var i=Number(id);v.days[i]=(v.days[i]+1)%6;redraw();return;}
+ if(a==='day'){var i=Number(id);v.days[i]=(v.days[i]+1)%7;redraw();return;}
  if(a==='setcap'){v.cap=id;redraw();return;}
  if(a==='setpk'){v.pk=id;redraw();return;}
  if(a==='setfk'){v.fk=id;redraw();return;}
