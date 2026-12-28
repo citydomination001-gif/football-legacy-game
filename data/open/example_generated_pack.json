@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "id": "example-generated-pack",
+    "name": "Example generated pack (non-real demo)",
+    "version": "1.0.0",
+    "source": "Football Legacy original generator",
+    "license": "CC0-1.0",
+    "provenance": "GENERATED",
+    "model": "FL demo model",
+    "generated_at": "2026-12-28T00:00:00Z",
+    "note": "Demo records only; not real-world football data."
+  },
+  "records": [
+    {
+      "id": "demo-league-001",
+      "name": "Demo League A",
+      "kind": "league"
+    },
+    {
+      "id": "demo-club-001",
+      "name": "Demo Club One",
+      "kind": "club"
+    }
+  ]
+}
