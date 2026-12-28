@@ -1,0 +1,20 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const ROOT=path.join(__dirname,'..'),W=path.join(ROOT,'world');const read=f=>fs.readFileSync(path.join(W,f),'utf8');
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/save_v34_min.json'),'utf8'));const store={'fl_ultimate_v1':JSON.stringify(fixture)};
+const appEl={innerHTML:''};
+const doc={readyState:'complete',addEventListener(){},removeEventListener(){},getElementById(id){return id==='app'?appEl:null;},querySelector(){return null},querySelectorAll(){return[]},createElement(){return {style:{},appendChild(){},remove(){},click(){}};},body:{appendChild(){}}};
+const sb={console,JSON,Math,Date,Object,Array,String,Number,Boolean,parseInt,parseFloat,isNaN,setTimeout,clearTimeout,setInterval:function(){return 1;},document:doc,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}},URL:{createObjectURL(){return'blob:x'},revokeObjectURL(){}},Blob:function(){},FileReader:function(){},confirm:()=>true,alert(){}};
+sb.window=sb;sb.addEventListener=function(){};vm.createContext(sb);
+['world_data.js','world.js','core/provenance.js','core/import_harness.js','domain/player_model.js','domain/staff_model.js','domain/match_calibration.js','domain/training_medical.js','domain/transfer_scout.js','domain/staff_lifecycle.js','domain/board_career.js','domain/finance_ledger.js','domain/academy_loan.js','domain/news_review.js','core/hardening.js','save.js','core/locale.js','core/i18n.js','app.js','coach2.js','coach3.js'].forEach(f=>vm.runInContext(read(f),sb,{filename:f}));
+let pass=0,fail=0;function test(n,f){try{f();console.log('PASS '+n);pass++;}catch(e){console.error('FAIL '+n+'\n  '+e.message);fail++;}}
+test('language list has all 600+ ISO languages and currency list 160+',()=>{const L=sb.FL_LOCALE;assert.ok(L.LANGS.length>=600);assert.ok(Object.keys(L.RATES).length>=160);assert.ok(L.RATES.JPY>100);assert.ok(L.RATES.GBP>0.8);});
+test('changing to English actually re-renders menu in English',()=>{sb.FLSetSetting('lang','en');assert.ok(appEl.innerHTML.indexOf('New Game')>=0);assert.ok(appEl.innerHTML.indexOf('Continue')>=0);assert.ok(appEl.innerHTML.indexOf('Νέο Παιχνίδι')<0);});
+test('German is actually localized',()=>{sb.FLSetSetting('lang','de');assert.ok(appEl.innerHTML.indexOf('Neues Spiel')>=0);assert.ok(appEl.innerHTML.indexOf('Einstellungen')>=0);});
+test('changing back to Greek restores Greek',()=>{sb.FLSetSetting('lang','el');assert.ok(appEl.innerHTML.indexOf('Νέο Παιχνίδι')>=0);});
+test('currency setting converts money with rates',()=>{const B=sb.FL_BRIDGE;sb.FLSetSetting('cur','EUR');const eur=B.money(1000000);sb.FLSetSetting('cur','JPY');const jpy=B.money(1000000);sb.FLSetSetting('cur','GBP');const gbp=B.money(1000000);assert.ok(eur.indexOf('€')>=0);assert.ok(jpy.indexOf('¥')>=0);assert.notStrictEqual(eur,jpy);assert.ok(gbp.indexOf('£')>=0);});
+test('old Greek language code migrates to el',()=>{assert.strictEqual(sb.FL_LOCALE.normalizeLang('ΕΛ'),'el');assert.strictEqual(sb.FL_LOCALE.normalizeLang('EN'),'en');});
+test('settings selects include new options',()=>{sb.FLSetSetting('lang','el');sb.FL_BRIDGE.S.screen='menusettings';sb.FL_BRIDGE.render();const h=appEl.innerHTML;assert.ok(h.indexOf('value="ja"')>=0);assert.ok(h.indexOf('value="JPY"')>=0);});
+test('Japanese core menu is localized',()=>{sb.FL_BRIDGE.S.screen='menu';sb.FLSetSetting('lang','ja');assert.ok(appEl.innerHTML.indexOf('新しいゲーム')>=0,'got '+appEl.innerHTML.slice(0,200));});
+test('in-game coach screen shows selected currency',()=>{const B=sb.FL_BRIDGE;sb.FLSetSetting('lang','el');B.continueCareer();sb.FLSetSetting('cur','JPY');const h=appEl.innerHTML;assert.ok(h.indexOf('¥')>=0||h.indexOf('￥')>=0,'expected yen symbol in coach screen');});
+console.log(pass+' passed, '+fail+' failed');process.exit(fail?1:0);
