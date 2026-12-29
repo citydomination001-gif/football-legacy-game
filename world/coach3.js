@@ -263,7 +263,7 @@ function startMatch(v){
  var mySide=fx.isHome?'h':'a';
  var m={round:fx.round,home:fx.home,away:fx.away,oppId:fx.oppId,oppName:B.club(fx.oppId).name,mySide:mySide,myClubId:nowS().clubId,
   minute:0,score:{h:0,a:0},stats:{h:blankStats(),a:blankStats()},events:[],myIds:mp.ids.slice(),mySlots:mp.slots,oppIds:opp.map(function(p){return p.id;}),ps:{},
-  subsUsed:0,boost:{att:0,def:0,chance:0},decisionAt:{},decision:null,halftimeDone:false,finished:false,yellow:{}};
+  subsUsed:0,boost:{att:0,def:0,chance:0},decisionAt:{},decision:null,halftimeDone:false,finished:false,yellow:{},onAt:{},offAt:{}};
  mp.ids.forEach(function(id){psOf(m,id);});
  v.xi=mp.ids.slice();
  v.match=m;v.m3view='live';
@@ -340,17 +340,32 @@ function simSetPiece(v,m,side,kind){
  return 'miss';
 }
 function maybeSetPiece(v,m,side){var r=Math.random();if(r<0.0012)simSetPiece(v,m,side,'penalty');else if(r<0.004)simSetPiece(v,m,side,'freekick');else if(r<0.012)simSetPiece(v,m,side,'corner');}
+function oppStyle(oppId){
+ var c=B.club(oppId)||{reputation:60,name:''},h=FL_World.hash('oppstyle|'+oppId)%5;
+ var rep=Number(c.reputation)||60;
+ var STY=[
+  {key:'balanced',label:'Ισορροπημένη',att:1,def:1,poss:0},
+  {key:'press',label:'Πίεση ψηλά',att:1.02,def:1.02,poss:0.015},
+  {key:'counter',label:'Αντεπίθεση',att:1.03,def:0.98,poss:-0.02},
+  {key:'possession',label:'Κατοχή',att:0.98,def:1.02,poss:0.03},
+  {key:'lowblock',label:'Χαμηλό μπλοκ',att:0.94,def:1.06,poss:-0.03}
+ ];
+ var s=STY[h];
+ if(rep>=82)s=STY[1+(h%4)];else if(rep<58)s=STY[4];
+ return {key:s.key,label:s.label,att:s.att,def:s.def,poss:s.poss};
+}
 function simMinute(v,m){
  var myP=playersFromIds(m.myIds),oppP=oppPlayersFromIds(m);
  var bsM=teamStats(myP),bsO=teamStats(oppP),tm=tacMods(v);
  var fitM=0.82+0.18*bsM.fit/100,morM=0.9+0.1*bsM.morale/100;
  var myAtt=bsM.att*(tm.att+(m.boost.att||0))*fitM*morM;
  var myDef=bsM.def*(tm.def+(m.boost.def||0))*fitM;
- var oppAtt=bsO.att*0.98,oppDef=bsO.def;
+ var os=oppStyle(m.oppId);
+ var oppAtt=bsO.att*0.98*os.att,oppDef=bsO.def*os.def;
  if(m.mySide==='h')myAtt*=1.035;else oppAtt*=1.035;
  var myEff={att:myAtt,def:myDef},oppEff={att:oppAtt,def:oppDef};
  // possession
- var pPoss=clamp(0.5+(bsM.overall-bsO.overall)*0.006+(50-tm.pass)*0.0012,0.27,0.75);
+ var pPoss=clamp(0.5+(bsM.overall-bsO.overall)*0.006+(50-tm.pass)*0.0012-os.poss,0.27,0.75);
  if(Math.random()<pPoss)m.stats[m.mySide].poss++;else m.stats[m.mySide==='h'?'a':'h'].poss++;
  // fouls / yellow cards
  if(Math.random()<0.042){
@@ -456,6 +471,8 @@ function doSub(v,outId,inId){
  if(slotPos==='GK'&&pin.pos!=='GK'){toast('Για τη θέση του τερματοφύλακα χρειάζεται τερματοφύλακας.');return;}
  if(slotPos!=='GK'&&pin.pos==='GK'){toast('Ο τερματοφύλακας μπαίνει μόνο στη θέση του.');return;}
  var pout=findP(outId);m.myIds[i]=inId;m.subsUsed++;psOf(m,inId);
+ m.offAt=m.offAt||{};m.onAt=m.onAt||{};m.offAt[outId]=m.minute;m.onAt[inId]=m.minute;
+ var psin=findP(inId);if(psin){psin.fitness=Math.max(40,Math.min(100,(Number(psin.fitness)||85)-4));}
  addEvent(m,m.minute,'sub',m.mySide,'🔁 Αλλαγή: '+((pout&&pout.name)||'Παίκτης')+' → '+pin.name);
  redraw();
 }
@@ -477,12 +494,23 @@ function finishMatch(v,m){
  var drain=Math.round(4+(Number(v.tempo||50)-50)/25+(Number(v.press||50)-50)/30);
  Object.keys(m.ps||{}).forEach(function(id){
   var p=findP(id);if(!p)return;var ps=m.ps[id];
-  p.apps=(p.apps||0)+1;if(ps.goals)p.goals=(p.goals||0)+ps.goals;if(ps.assists)p.assists=(p.assists||0)+ps.assists;
+  var start=(m.onAt&&m.onAt[id]!=null)?Number(m.onAt[id]):0;
+  var end=(m.offAt&&m.offAt[id]!=null)?Number(m.offAt[id]):90;
+  var mins=Math.max(0,Math.min(90,end-start));if(mins<=0)return;
+  var yc=(m.yellow&&m.yellow[id])||0;
+  if(window.FLPlayerModel){
+   var hadStats=p.stats&&p.stats.apps!=null;
+   FLPlayerModel.ensure(p);var stt=FLPlayerModel.ensureStats(p);
+   if(!hadStats){stt.apps=Number(p.apps)||0;stt.goals=Number(p.goals)||0;stt.assists=Number(p.assists)||0;if(p.ratingCnt){stt.ratingSum=Number(p.ratingSum)||0;stt.ratingCount=Number(p.ratingCnt)||0;}}
+   FLPlayerModel.addAppearance(p,{minutes:mins,goals:ps.goals||0,assists:ps.assists||0,rating:ps.rating,yellow:yc,start:start===0});
+   p.apps=stt.apps;p.goals=stt.goals;p.assists=stt.assists;p.minutes=stt.minutes;p.ratingSum=stt.ratingSum;p.ratingCnt=stt.ratingCount;
+  } else {
+   p.apps=(p.apps||0)+1;if(ps.goals)p.goals=(p.goals||0)+ps.goals;if(ps.assists)p.assists=(p.assists||0)+ps.assists;
+   p.ratingSum=(p.ratingSum||0)+ps.rating;p.ratingCnt=(p.ratingCnt||0)+1;
+  }
   p.ratingLast=Math.round((ps.rating+(gf>ga?0.15:gf===ga?0:-0.1))*10)/10;
-  p.ratingSum=(p.ratingSum||0)+ps.rating;p.ratingCnt=(p.ratingCnt||0)+1;
   p.fitness=clamp(Math.round((p.fitness||85)-clamp(drain,2,14)),30,100);
   p.morale=clamp(Math.round((p.morale||70)+(gf>ga?4:gf===ga?1:-3)),20,100);
-  try{if(window.FLPlayerModel){FLPlayerModel.ensure(p);FLPlayerModel.addAppearance(p,{minutes:90,goals:ps.goals||0,assists:ps.assists||0,rating:ps.rating,yellow:(m.yellow&&m.yellow[id])||0,start:true});}}catch(e){}
  });
  // date/week
  try{B.S.date=addDays(B.S.date,7);}catch(e){}
@@ -492,11 +520,14 @@ function finishMatch(v,m){
  // inbox
  var res=gf>ga?'Νίκη':gf===ga?'Ισοπαλία':'Ήττα';
  v.inbox=v.inbox||[];
- v.inbox.unshift({from:'Βοηθός προπονητή',subj:'Αγώνας: '+c.name+' '+gf+'-'+ga+' '+m.oppName,body:res+' στην Αγωνιστική '+(round+1)+'. Κατοχή '+Math.round(100*m.stats[mySide].poss/Math.max(1,m.stats.h.poss+m.stats.a.poss))+'%, σουτ '+m.stats[mySide].shots+' ('+m.stats[mySide].sot+' στην εστία), xG '+m.stats[mySide].xg.toFixed(2)+'. Εμπιστοσύνη διοίκησης: '+v.conf+'%.'});
+ var mbody=res+' στην Αγωνιστική '+(round+1)+'. Κατοχή '+Math.round(100*m.stats[mySide].poss/Math.max(1,m.stats.h.poss+m.stats.a.poss))+'%, σουτ '+m.stats[mySide].shots+' ('+m.stats[mySide].sot+' στην εστία), xG '+m.stats[mySide].xg.toFixed(2)+'. Εμπιστοσύνη διοίκησης: '+v.conf+'%.';
+ var mobj={from:'Βοηθός προπονητή',subj:'Αγώνας: '+c.name+' '+gf+'-'+ga+' '+m.oppName,body:mbody};
+ if(window.FLNews){v.inbox=FLNews.push(v.inbox,mobj);}else{v.inbox.unshift(mobj);}
  v.lastMatch=m;v.match=null;v.m3view='report';
 }
 function newSeason(v){
  var old=v.season;var no=(old&&old.season||1)+1;
+ try{if(v.board4&&window.FLBoard&&old&&old.table){var op0=myPos(old);if(op0){FLBoard.recordSeason(v.board4,old.season||(no-1),op0,(old.table[nowS().clubId]||{}).pts||0);FLBoard.evaluate(v.board4,op0);}}}catch(e){}
  var lg=leagueNow();v.season=buildSeason(lg);v.season.season=no;v.season.history=(old&&old.history||[]).concat([{season:(old&&old.season)||1,pos:old?myPos(old):null,points:old&&old.table[nowS().clubId]?old.table[nowS().clubId].pts:0}]);
  v.played=0;v.w=0;v.d=0;v.l=0;v.gf=0;v.ga=0;v.conf=62;v.lastMatch=null;v.match=null;v.m3view='home';
  skipByes(v);toast('Νέα σεζόν ' + no + '! Καλή τύχη.');
@@ -731,5 +762,5 @@ document.addEventListener('click',function(e){
  var a=el.getAttribute('data-act');if(!a||a.indexOf('m3:')!==0)return;
  try{act3(a.slice(3),el.getAttribute('data-id'),el);}catch(err){console.error(err);toast('Σφάλμα: '+err.message);}
 });
-window.FL_COACH3={FORMS:FORMS,FORM_LIST:FORM_LIST,startMatch:startMatch,advanceTo:advanceTo,chooseDecision:chooseDecision,doSub:doSub,newSeason:newSeason,V:V,act:act3,__test:{tacMods:tacMods,pickShooter:pickShooter,shooterWeights:shooterWeights,simSetPiece:simSetPiece}};
+window.FL_COACH3={FORMS:FORMS,FORM_LIST:FORM_LIST,startMatch:startMatch,advanceTo:advanceTo,chooseDecision:chooseDecision,doSub:doSub,newSeason:newSeason,V:V,act:act3,__test:{tacMods:tacMods,pickShooter:pickShooter,shooterWeights:shooterWeights,simSetPiece:simSetPiece,oppStyle:oppStyle,finishMatch:finishMatch,simMinute:simMinute}};
 })();
