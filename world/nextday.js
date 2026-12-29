@@ -73,6 +73,7 @@ function presDay(w){
   var S=B.S,p=S.pres;if(!p)return null;
   var c=B.club(S.clubId);
   var inc=Math.round((p.ticket||25)*c.capacity*0.12);
+  if(window.FLShared){var lg=window.FLShared.ledger(S,{type:'ticket_income',amount:inc,from:'supporters:'+S.clubId,to:'club:'+S.clubId,ref:'matchday',description:'Monday ticket income',key:'ticket:'+S.clubId+':'+S.date});if(lg.duplicate)return null;window.FLShared.emit(S,'ticket.income.settled',{clubId:S.clubId,amount:inc},'ticket-event:'+S.clubId+':'+S.date);}
   p.cash=(p.cash||0)+inc;
   p.confidence=Math.max(0,Math.min(100,(p.confidence||0)+1));
   return 'Δευτέρα · έσοδα εισιτηρίων '+B.money(inc)+' · εμπιστοσύνη '+p.confidence+'%';
