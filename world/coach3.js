@@ -490,6 +490,7 @@ function finishMatch(v,m){
  var c=clubNow(),diffRep=B.club(m.oppId).reputation-c.reputation;
  var delta=gf>ga?4+clamp(Math.round(diffRep/8),-2,4):gf===ga?1+clamp(Math.round(diffRep/10),-1,2):-(4+clamp(Math.round(-diffRep/10),-2,2));
  v.conf=clamp((v.conf==null?62:v.conf)+delta,0,100);
+ if(v.board4)v.board4.confidence=v.conf;
  // player updates
  var drain=Math.round(4+(Number(v.tempo||50)-50)/25+(Number(v.press||50)-50)/30);
  Object.keys(m.ps||{}).forEach(function(id){
@@ -512,9 +513,7 @@ function finishMatch(v,m){
   p.fitness=clamp(Math.round((p.fitness||85)-clamp(drain,2,14)),30,100);
   p.morale=clamp(Math.round((p.morale||70)+(gf>ga?4:gf===ga?1:-3)),20,100);
  });
- // date/week
- try{B.S.date=addDays(B.S.date,7);}catch(e){}
- v.week=(v.week||16)+1;
+ // calendar is owned by the daily scheduler; a match never skips dates or changes v.week
  s.round++;
  skipByes(v);
  // inbox
@@ -527,9 +526,9 @@ function finishMatch(v,m){
 }
 function newSeason(v){
  var old=v.season;var no=(old&&old.season||1)+1;
- try{if(v.board4&&window.FLBoard&&old&&old.table){var op0=myPos(old);if(op0){FLBoard.recordSeason(v.board4,old.season||(no-1),op0,(old.table[nowS().clubId]||{}).pts||0);FLBoard.evaluate(v.board4,op0);}}}catch(e){}
+ try{if(v.board4&&window.FLBoard&&old&&old.table){var op0=myPos(old);if(op0){var sq0=sqNow(),ya=0;sq0.forEach(function(pp){if(Number(pp.age)<=19&&window.FLPlayerModel){var st0=FLPlayerModel.ensureStats(pp);ya+=Number(st0.apps)||0;}});FLBoard.recordSeason(v.board4,old.season||(no-1),op0,(old.table[nowS().clubId]||{}).pts||0);var ev0=FLBoard.evaluate(v.board4,{position:op0,season:old.season||(no-1),youthApps:ya,balance:Number(clubNow().balance)||0});v.conf=ev0.confidence;}}}catch(e){}
  var lg=leagueNow();v.season=buildSeason(lg);v.season.season=no;v.season.history=(old&&old.history||[]).concat([{season:(old&&old.season)||1,pos:old?myPos(old):null,points:old&&old.table[nowS().clubId]?old.table[nowS().clubId].pts:0}]);
- v.played=0;v.w=0;v.d=0;v.l=0;v.gf=0;v.ga=0;v.conf=62;v.lastMatch=null;v.match=null;v.m3view='home';
+ v.played=0;v.w=0;v.d=0;v.l=0;v.gf=0;v.ga=0;if(v.conf==null)v.conf=62;v.lastMatch=null;v.match=null;v.m3view='home';
  skipByes(v);toast('Νέα σεζόν ' + no + '! Καλή τύχη.');
  redraw();
 }
