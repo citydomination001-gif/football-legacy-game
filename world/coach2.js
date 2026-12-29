@@ -116,9 +116,12 @@ function vSquad(){
  var g=function(p){if(p.pos==='GK')return 'GK';if(p.pos==='DL'||p.pos==='DC'||p.pos==='DR')return 'DEF';if(p.pos==='DM'||p.pos==='MC'||p.pos==='ML'||p.pos==='MR'||p.pos==='AM')return 'MID';return 'ATT';};
  var list=sq.filter(function(p){return f==='ALL'||g(p)===f;});
  var cnt={ALL:sq.length,GK:0,DEF:0,MID:0,ATT:0};sq.forEach(function(p){cnt[g(p)]++;});
- return '<div class="panel"><div class="row between"><h2>Πρώτη ομάδα</h2><span class="badge">'+sq.length+' παίκτες</span></div><div class="chips">'+[['ALL','Όλοι'],['GK','Τερματοφύλακες'],['DEF','Άμυνα'],['MID','Κέντρο'],['ATT','Επίθεση']].map(function(x){return '<button class="chip '+(f===x[0]?'on':'')+'" data-act="c2:sqf" data-id="'+x[0]+'">'+x[1]+' ('+cnt[x[0]]+')</button>';}).join('')+'</div><table><thead><tr><th>#</th><th>Παίκτης</th><th>Θέση</th><th>Ηλ.</th><th>Ικ.</th><th>Δυν.</th><th>Φυσ.</th><th>Ηθ.</th><th>Αξία</th><th>Μισθός</th></tr></thead><tbody>'+list.map(function(p){return '<tr data-act="c2:player" data-id="'+esc(p.id)+'" style="cursor:pointer"><td>'+p.number+'</td><td><b>'+esc(p.name)+'</b></td><td>'+p.pos+'</td><td>'+p.age+'</td><td>'+co(p.overall)+'</td><td>'+co(p.potential)+'</td><td>'+p.fitness+'%</td><td>'+p.morale+'%</td><td>'+money(p.value)+'</td><td>'+money(p.wage)+'</td></tr>';}).join('')+'</tbody></table></div>';
+ var inj=v.injuries||{};
+ var ALT={GK:'GK',DL:'D L, WB L',DC:'D C',DR:'D R, WB R',DM:'DM C',MC:'M C',ML:'M L, AM L',MR:'M R, AM R',AM:'AM C',FC:'ST'};
+ function sqrow(p){var bad=!!inj[p.id];var low=typeof p.fitness==='number'&&p.fitness<70;var dot=bad?'bad':low?'warn':'ok';var star=p.overall>=78?' <span class="fm-star">★</span>':'';return '<button class="fm-sqrow" data-act="c2:player" data-id="'+esc(p.id)+'"><span class="fm-pos">'+esc(p.pos)+'</span><span class="fm-statedot '+dot+'"></span><span class="fm-sqname">'+esc(p.name)+star+'</span><span class="fm-sqalt">'+esc(ALT[p.pos]||p.pos)+'</span></button>';}
+ var left=[],right=[];list.forEach(function(p,i){(i%2?right:left).push(p);});
+ return '<div class="panel fm-squadpanel"><div class="row between"><h2>Πρώτη ομάδα</h2><span class="badge">'+sq.length+' παίκτες</span></div><div class="chips">'+[['ALL','Όλοι'],['GK','Τερματοφύλακες'],['DEF','Άμυνα'],['MID','Κέντρο'],['ATT','Επίθεση']].map(function(x){return '<button class="chip '+(f===x[0]?'on':'')+'" data-act="c2:sqf" data-id="'+x[0]+'">'+x[1]+' ('+cnt[x[0]]+')</button>';}).join('')+'</div><div class="fm-squad"><div class="fm-sqcol">'+left.map(sqrow).join('')+'</div><div class="fm-sqcol">'+right.map(sqrow).join('')+'</div></div></div>';
 }
-
 function vPlayer(id){
  var v=st(),sq=sqOf(),p=sq.find(function(x){return x.id===id;})||B().findPlayerById(id);
  if(!p)return '<div class="panel"><button class="btn alt small" data-act="c2:back">‹ Πίσω</button><p>Ο παίκτης δεν βρέθηκε.</p></div>';
