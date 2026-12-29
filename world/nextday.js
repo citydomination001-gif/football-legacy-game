@@ -11,7 +11,7 @@ var DAYS=['ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡ�
 function parseDate(d){var p=String(d||'2026-08-01').split('-');return new Date(Date.UTC(Number(p[0])||2026,(Number(p[1])||1)-1,Number(p[2])||1));}
 function isoDate(dt){var m=dt.getUTCMonth()+1,d=dt.getUTCDate();return dt.getUTCFullYear()+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;}
 function wdIndex(dateStr){return (parseDate(dateStr).getUTCDay()+6)%7;}
-function dateLabel(dateStr){var dt=parseDate(dateStr);return DAYS[wdIndex(dateStr)]+' '+dt.getUTCDate()+' '+MON[dt.getUTCMonth()]+' '+dt.getUTCFullYear();}
+function dateLabel(dateStr){var dt=parseDate(dateStr);return DAYS[wdIndex(dateStr)]+'\n'+dt.getUTCDate()+' '+MON[dt.getUTCMonth()]+' '+dt.getUTCFullYear();}
 
 /* ---------- header cleanup: χωρίς νούμερα βάσης, ημερομηνία + Επόμενο ---------- */
 function removeStatsPills(){
@@ -38,9 +38,9 @@ function addNextButton(){
   var lab=dateLabel(B.S.date);
   if(dt.textContent!==lab)dt.textContent=lab;
   if(dt.parentNode.querySelector('[data-act="nextday"]'))return;
-  var btn=document.createElement('button');btn.type='button';btn.className='btn next';
+  var btn=document.createElement('button');btn.type='button';btn.className='btn next fm-continue';
   btn.setAttribute('data-act','nextday');btn.setAttribute('title','Επόμενη ημέρα');
-  btn.textContent='Επόμενο ▸';
+  btn.textContent='ΣΥΝΕΧΕΙΑ';
   dt.parentNode.appendChild(btn);
 }
 function patch(){
