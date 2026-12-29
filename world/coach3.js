@@ -478,6 +478,7 @@ function doSub(v,outId,inId){
 }
 function finishMatch(v,m){
  if(m.finished)return;m.finished=true;m.decision=null;
+ try{if(window.FLShared&&window.FLShared.match){var swS=B.S,swMid='manager:'+String((v.season&&v.season.year)||swS.date||'')+':'+m.round+':'+m.home+'-'+m.away;window.FLShared.match(swS,{matchId:swMid,competition:(clubNow()||{}).league||null,round:m.round,date:swS.date,homeClub:m.home,awayClub:m.away,source:'manager'});if(m.score&&isFinite(m.score.h)&&isFinite(m.score.a))window.FLShared.matchFinish(swS,swMid,{homeGoals:m.score.h,awayGoals:m.score.a});}}catch(e){}
  var s=v.season,cid=nowS().clubId,mySide=m.mySide,gf=m.score[mySide],ga=m.score[mySide==='h'?'a':'h'];
  var round=m.round;
  addTable(s,m.home,m.away,m.score.h,m.score.a);
