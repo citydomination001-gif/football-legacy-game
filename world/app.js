@@ -6,7 +6,7 @@ let S = null;
 let loadIssue = null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){loadIssue=e;}
 if(!S) S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};
-if(window.FLSave){try{S=window.FLSave.migrate(S);}catch(e){loadIssue=e;S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};}}
+if(window.FLSave){try{if(S&&S.meta&&window.FLSave.versionOf(S)<window.FLSave.SAVE_VERSION&&!localStorage.getItem(KEY+'_backup_pre_migration'))localStorage.setItem(KEY+'_backup_pre_migration',JSON.stringify(S));S=window.FLSave.migrate(S);}catch(e){loadIssue=e;S={screen:'menu',role:null,sel:{},tab:null,date:'2026-08-01',clubId:null};}}
 if(S.screen==='splash'||S.screen==='select'||S.screen==='game'||!S.screen)S.screen='menu';
 if(!S.settings)S.settings={lang:'el',cur:'EUR',music:true,sfx:true};
 if(window.FL_LOCALE){S.settings.lang=FL_LOCALE.normalizeLang(S.settings.lang);if(!FL_LOCALE.RATES[S.settings.cur])S.settings.cur='EUR';}
