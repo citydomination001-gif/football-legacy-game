@@ -61,3 +61,50 @@ Each entry: file -> function/module -> previous behaviour -> new behaviour -> te
 ## 9. Verification status
 - Node regression: baseline 71/71 before changes; after changes runs are recorded in MANAGER_4_1_TEST_REPORT.md.
 - Browser/Playwright/2D canvas checks: NOT RUN in this increment.
+
+
+## Second 4.1 integration pass (Developer Prompt PDF)
+
+### T-01 / T-02 / T-03 — training inbox and individual plans
+- coach2.js trainWeek now passes a message object to FLNews.push (previously an array), and FLNews.push rejects non-object or subject-less messages.
+- training_medical.js runWeek accepts individual focus and individual intensity maps; per-player recovery stops growth and restores fitness. The training table now exposes an intensity selector per player.
+- Weekly training is keyed by FLCalendar.weekId(season, S.date), not by v.week.
+- Tests: manager41 training message, individual training and calendar-week idempotency tests PASS.
+
+### C-01 / C-02 — one calendar scheduler
+- coach3.js finishMatch no longer adds 7 days to S.date and no longer increments v.week. Matches advance the fixture round only.
+- coach2.js syncs the displayed week from S.date; training and team talk use calendar week ids; finance uses the same key.
+- Tests: match does not change date/week PASS; next-week training after date change PASS.
+
+### Y-01 / Y-02 — single youth intake service
+- academy_loan.js adds FLAcademy.clubIntake(W, club, v, opts): one fee, 28-day cooldown, three intakes per season, unique deterministic ids, GENERATED provenance, ledger entry.
+- coach2 youth button and v4 bridge button both call only this service; repeated clicks in the same date/season cannot bypass the fee or the cap.
+- Promotion messages in both screens now go through FLNews.
+- Tests: both buttons share fee/cooldown/cap PASS; real U19 promotion PASS.
+
+### B-01 / B-02 / B-03 — board confidence and evaluation
+- v.conf is the single live board confidence; board4.confidence mirrors it on every render and every confidence-changing action (talk, team talk, board requests, promotion, match, new season).
+- FLBoard.evaluate accepts a full context (position, youth apps, actual balance); FLBoard.progress returns read-only objective progress; evaluation is guarded to once per completed season.
+- newSeason records the season once, evaluates with real facts, keeps confidence instead of resetting to 62.
+- Tests: once-per-season evaluation, three objectives, confidence mirror and carry-over PASS.
+
+### S-01 — single staff source
+- v.staff remains the only staff record; v.staff4 is now a derived view built from v.staff on every render. Hiring/firing updates the 4.0 panel immediately.
+- Tests: staff count equals filled roles and firing removes the role from staff4 PASS.
+
+### F-01 / F-02 / F-03 — finance ledger
+- FLFinance.record writes an actual transaction with balanceAfter. Transfers in/out, staff hire/severance, board grant and facility upgrades record entries.
+- Weekly settlement synced to calendar week; ledger balance follows real club balance.
+- Finance screen labels the annual projection as an estimate, not actual income.
+- Tests: firing a staff member writes a ledger entry and fin4.balance equals club balance PASS.
+
+### I-01 — inbox
+- vInbox normalises legacy ids, dedupes, shows unread count and unread filter; actions mark read and delete.
+- Tests: id/read/filter/delete PASS.
+
+### K-01 — save backup
+- app.js writes one additive pre-migration backup under fl_ultimate_v1_backup_pre_migration before migrating an older save; the main key fl_ultimate_v1 is unchanged.
+- Test coverage: existing stage 1–3 save tests PASS; dedicated browser restore NOT RUN.
+
+### Still not implemented
+- Phase Match Engine 2.0, 2D Canvas Match Centre, full in-game date assignment for every fixture, old staff screening screen, loan activation, browser/Playwright full sweep and mobile checks.
