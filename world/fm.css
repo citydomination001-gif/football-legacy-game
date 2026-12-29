@@ -1,0 +1,88 @@
+/* Football Legacy — FM Mobile 27 skin (v4.1)
+   Layout after the Football Manager Mobile screenshots: top bar with back arrow, title/subtitle,
+   date block and CONTINUE; icon sidebar; arrow-shaped tab strip; tile grids; two-column squad list.
+   Palette unchanged: Evergreen #012806 · Dark Spruce #1B512D · Deep Green #12372A · Twilight Indigo #3A435E · Yellow Green #B1CF5F · Ivory #F6F7EB */
+
+/* ---------- top bar ---------- */
+.fm-top{display:flex;align-items:center;gap:12px;min-height:62px;padding:0 16px 0 0;background:linear-gradient(180deg,rgba(18,55,42,.97),rgba(18,55,42,.90))!important;border-bottom:1px solid rgba(177,207,95,.26)!important;flex-wrap:nowrap!important;justify-content:flex-start!important}
+.fm-back{flex:0 0 auto;width:64px;height:62px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--color-ivory);padding:0;border-radius:0}
+.fm-back svg{width:30px;height:30px}
+.fm-back:hover{filter:brightness(1.25)}
+.fm-crest{flex:0 0 auto;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
+.fm-crest .csvg{width:100%;height:100%;display:block}
+.fm-head{min-width:0}
+.fm-head h1{margin:0;font-size:19px;line-height:1.15;font-weight:800;letter-spacing:.2px;color:var(--color-ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-sub{font-size:12.5px;line-height:1.25;color:#B7C5B3;font-weight:600}
+.fm-grow{flex:1 1 auto}
+.fm-tool{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(246,247,235,.3);background:rgba(58,67,94,.6);color:var(--color-ivory);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+.fm-tool:hover{background:var(--color-yellow-green);color:#012806;border-color:var(--color-yellow-green)}
+.fm-top .date.fm-date{flex:0 0 auto;min-width:98px;margin:0;padding:4px 12px;background:transparent!important;border:0;border-left:1px solid rgba(177,207,95,.25);border-right:1px solid rgba(177,207,95,.25);border-radius:0;text-align:center;font-size:11.5px;line-height:1.3;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--color-ivory);white-space:pre-line}
+.fm-continue{flex:0 0 auto;background:linear-gradient(180deg,#C2DC79,#B1CF5F)!important;color:#012806!important;border:0!important;border-radius:4px!important;min-width:132px;height:44px;padding:0 24px!important;font-weight:900!important;font-size:14px!important;letter-spacing:.9px!important;text-transform:uppercase;box-shadow:0 4px 14px rgba(177,207,95,.28)!important;white-space:nowrap}
+.fm-continue:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.fm-seltop .fm-back{width:56px}
+
+/* ---------- icon sidebar (FM rail) ---------- */
+.rail.fm-rail{width:76px;padding:4px 0 10px;gap:6px;align-items:center;background:rgba(18,55,42,.92);border-right:1px solid rgba(177,207,95,.22);backdrop-filter:blur(6px);overflow-y:auto;overflow-x:hidden}
+.rail .fm-railitem{position:relative;flex:0 0 auto;width:54px!important;height:50px!important;border-radius:12px;border:0;background:transparent;color:var(--color-ivory);display:flex;align-items:center;justify-content:center;padding:0;font-size:0}
+.rail .fm-railitem svg{width:26px;height:26px;display:block}
+.rail .fm-railitem.on{background:linear-gradient(180deg,#C2DC79,#B1CF5F)!important;color:#012806!important;border-color:transparent!important;box-shadow:0 3px 12px rgba(177,207,95,.35)}
+.rail .fm-railitem:hover:not(.on){background:rgba(177,207,95,.14)!important;border-color:transparent!important}
+.rail .fm-railback{height:46px!important}
+.rail .fm-railback svg{width:30px;height:30px}
+.fm-badge{position:absolute;top:1px;left:1px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--color-yellow-green);color:#012806;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1}
+.rail .fm-railitem.on .fm-badge{background:#012806;color:#B1CF5F}
+.fm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- arrow-shaped tab strip ---------- */
+.fm-tabs{display:flex;flex-wrap:wrap;gap:0;margin:0 0 12px;row-gap:6px}
+.fm-tab{position:relative;border:0;padding:9px 26px 9px 18px;background:rgba(58,67,94,.80);color:#DDE7D8;font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,0 100%);margin-right:-7px;border-radius:0;line-height:1.25}
+.fm-tab:first-child{padding-left:20px;border-radius:2px 0 0 2px}
+.fm-tab.on{background:var(--color-yellow-green);color:#012806}
+.fm-tab[disabled]{opacity:.45;cursor:default}
+.fm-tab:not(.on):not([disabled]):hover{background:rgba(58,67,94,.98);color:var(--color-ivory)}
+.fm-subtabs{margin:0 0 12px}
+
+/* ---------- Select Team tiles ---------- */
+.fm-selectwrap{width:100%;max-width:1280px;margin:0 auto;padding:14px 18px 26px}
+.fm-tilegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile.fm-tile{min-height:92px;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:2px;background:linear-gradient(180deg,rgba(27,81,45,.60),rgba(18,55,42,.58));border:1px solid rgba(177,207,95,.2);box-shadow:inset 0 1px 0 rgba(246,247,235,.06)}
+.tile.fm-tile:hover{background:rgba(27,81,45,.92);border-color:var(--color-yellow-green)}
+.fm-tile .nm{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--color-ivory);text-align:center}
+.fm-tile .sub{display:none}
+.fm-map svg{width:70px;height:46px;display:block}
+.fm-map svg path{fill:#7FB93E}
+.fm-flag{font-size:34px;line-height:1;display:block}
+.fm-leagueic svg{width:38px;height:38px;color:var(--color-yellow-green);display:block}
+.fm-clubcrest .csvg{width:54px;height:54px;display:block}
+
+/* ---------- FM squad list (two columns) ---------- */
+.fm-squad{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.fm-sqcol{display:flex;flex-direction:column}
+.fm-sqrow{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:3px 8px 3px 0;background:linear-gradient(90deg,rgba(58,67,94,.55),rgba(58,67,94,.14));border:0;border-bottom:1px solid rgba(177,207,95,.1);color:var(--color-ivory);text-align:left;border-radius:2px}
+.fm-sqrow:hover{background:linear-gradient(90deg,rgba(177,207,95,.36),rgba(177,207,95,.06))}
+.fm-pos{flex:0 0 38px;height:26px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.3px;background:linear-gradient(180deg,#4c5878,#3A435E);color:var(--color-ivory);border-radius:2px}
+.fm-statedot{flex:0 0 12px;width:12px;height:12px;border-radius:50%;border:2.5px solid #4ade80;background:transparent}
+.fm-statedot.warn{border-color:#FACC15}
+.fm-statedot.bad{border-color:#FB7185;background:#FB7185}
+.fm-sqname{flex:1 1 auto;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-star{color:var(--color-yellow-green)}
+.fm-sqalt{flex:0 0 auto;font-size:11.5px;color:#C9D6C2;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+@media(max-width:760px){.fm-squad{grid-template-columns:1fr}.fm-sqcol:last-child{display:none}}
+
+/* ---------- FM finish on shared components ---------- */
+.panel{border-radius:4px;border-color:rgba(177,207,95,.2)}
+.stat,.badge,.pill{border-radius:4px}
+.chip{border-radius:2px}
+.stat b{letter-spacing:.2px}
+.fm-main{position:relative}
+
+@media(max-height:540px){
+ .fm-top{min-height:52px}
+ .fm-back{height:52px;width:54px}
+ .fm-crest{width:36px;height:36px}
+ .fm-head h1{font-size:17px}
+ .rail .fm-railitem{height:42px!important;width:50px!important}
+ .rail .fm-railitem svg{width:22px;height:22px}
+ .fm-continue{height:38px!important;min-width:112px}
+}
+@media(max-width:760px){.rail.fm-rail{width:60px}.rail .fm-railitem{width:46px!important}}
