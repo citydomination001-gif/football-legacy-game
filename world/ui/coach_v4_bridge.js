@@ -11,11 +11,14 @@ function squad(){try{return window.FL_World.getSquad(B.W,B.S.clubId,'SENIOR');}c
 function seasonNo(v){return (v.season&&v.season.season)||1;}
 function pos(v){try{var t=v.season&&v.season.table;if(!t)return 10;var rows=Object.keys(t).map(function(id){return {id:id,pts:Number(t[id].pts)||0,gd:(Number(t[id].gf)||0)-(Number(t[id].ga)||0)};});rows.sort(function(a,b){return b.pts-a.pts||b.gd-a.gd;});var i=rows.findIndex(function(r){return r.id===B.S.clubId;});return i>=0?i+1:10;}catch(e){return 10;}}
 function youthShow(v,cid){var u=FL_World.getSquad(B.W,cid,'U19');v.youth4=u.slice(0,4);v.youth4Source='real';return v.youth4;}
+function staffView(v){var arr=[],src=v.staff||{},map={gkcoach:'goalkeeping'};Object.keys(src).forEach(function(k){var m=src[k];if(!m)return;arr.push({id:B.S.clubId+'|STAFF-'+k,name:m.name,role:map[k]||k,role_name:k,quality:m.rating,wage:m.wage});});v.staff4=arr;return arr;}
+function youthAppsNow(){var n=0;squad().forEach(function(p){if(Number(p.age)<=19&&window.FLPlayerModel){try{n+=Number(FLPlayerModel.ensureStats(p).apps)||0;}catch(e){}}});return n;}
 function ensure(v){
  var c=clubNow(),cid=B.S.clubId,sq=squad();
  if(window.FLFinance&&!v.fin4)v.fin4=FLFinance.blank(c.balance||0);
- if(window.FLBoard&&!v.board4)v.board4=FLBoard.create(c,seasonNo(v));
- if(window.FLStaffModel&&!v.staff4)v.staff4=FLStaffModel.ensureClub(B.W,cid,[]);
+ if(window.FLBoard&&!v.board4){v.board4=FLBoard.create(c,seasonNo(v));if(v.conf!=null)v.board4.confidence=Number(v.conf)||62;}
+ if(v.board4){if(v.conf==null)v.conf=v.board4.confidence;else v.board4.confidence=Number(v.conf)||62;}
+ staffView(v);
  youthShow(v,cid);
  if(window.FLStaffLifecycle&&v.morale4==null)v.morale4=FLStaffLifecycle.moraleSummary(sq).average;
 }
@@ -56,18 +59,19 @@ document.addEventListener('click',function(e){var el=e.target&&e.target.closest?
  if(a==='talk'){var t=window.FLStaffLifecycle?FLStaffLifecycle.teamTalk(v.morale4||70,'inspire'):{morale:70,delta:0};v.morale4=t.morale;sq.forEach(function(p){p.morale=Math.max(10,Math.min(100,(Number(p.morale)||70)+t.delta));});if(B.toast)B.toast(t.message);}
  else if(a==='settle-week'){settleWeek(v);}
  else if(a==='sponsor'){var off=FLFinance.sponsorOffers(c.reputation)[0];FLFinance.signSponsor(v.fin4,off);if(B.toast)B.toast('Χορηγός: '+off.label);}
- else if(a==='evaluate'){var ev=FLBoard.evaluate(v.board4,pos(v));if(B.toast)B.toast('Διοίκηση: '+ev.confidence+'% — '+ev.status);}
- else if(a==='youth-intake'){var ynew=FLAcademy.intake(B.S.clubId,seasonNo(v),4,Number(v.youth4Offset)||0);v.youth4Offset=(Number(v.youth4Offset)||0)+4;var yu=FL_World.getSquad(B.W,B.S.clubId,'U19');ynew.forEach(function(pp){if(!yu.some(function(x){return x.id===pp.id;}))yu.push(pp);v.youthIn=v.youthIn||[];v.youthIn.push(pp);});youthShow(v,B.S.clubId);if(B.toast)B.toast('Νέα φουρνιά ακαδημίας 4.1: '+ynew.length+' παίκτες στην U19.');}
+ else if(a==='evaluate'){var pr=FLBoard.progress(v.board4,{position:pos(v),season:seasonNo(v),youthApps:youthAppsNow(),balance:Number(c.balance)||0});var done=pr.objectives.filter(function(o){return o.done;}).length;if(B.toast)B.toast('Πρόοδος στόχων: '+done+'/'+pr.objectives.length+' · '+pr.status+' · Η τελική αξιολόγηση γίνεται μία φορά στο τέλος της σεζόν.');}
+ else if(a==='youth-intake'){var yiRes=FLAcademy.clubIntake(B.W,c,v,{date:B.S.date,season:seasonNo(v),maxPerSeason:3,cooldownDays:28});if(yiRes.ok){youthShow(v,B.S.clubId);if(B.toast)B.toast('Νέα φουρνιά ακαδημίας: '+yiRes.count+' παίκτες στην U19.');}else if(B.toast)B.toast(yiRes.message||'Η νέα γενιά δεν είναι διαθέσιμη τώρα.');}
  else if(a==='promote'){var yp=v.youth4[Number(id)];if(yp){var u19=FL_World.getSquad(B.W,B.S.clubId,'U19'),sen=FL_World.getSquad(B.W,B.S.clubId,'SENIOR');var kk=-1;for(var ii=0;ii<u19.length;ii++){if(u19[ii].id===yp.id){kk=ii;break;}}if(kk<0){if(B.toast)B.toast('Ο παίκτης δεν βρίσκεται πλέον στην U19.');}else if(sen.some(function(x){return x.id===yp.id;})){if(B.toast)B.toast('Ο παίκτης είναι ήδη στην πρώτη ομάδα.');}else if(yp.age<16){if(B.toast)B.toast('Πολύ νέος για προώθηση.');}else{var moved=u19.splice(kk,1)[0];moved.group='SENIOR';sen.push(moved);if(window.FLPlayerModel)FLPlayerModel.ensure(moved);v.reg=v.reg||[];v.reg.push({id:moved.id,fromClub:B.S.clubId,fromGroup:'U19',toClub:B.S.clubId,toGroup:'SENIOR',wage:moved.wage});v.promoted4=v.promoted4||[];if(v.promoted4.indexOf(moved.id)<0)v.promoted4.push(moved.id);v.inbox=v.inbox||[];if(window.FLNews)v.inbox=FLNews.push(v.inbox,{from:'Προπονητής νέων',subj:'Προώθηση: '+moved.name,body:'Ο '+moved.name+' προωθήθηκε στην πρώτη ομάδα (ίδιο ID, ίδιος σύλλογος).'});youthShow(v,B.S.clubId);if(B.toast)B.toast(moved.name+' προωθήθηκε στην πρώτη ομάδα.');}}}
  else if(a==='scout'){var pl=window.FL_World.findPlayerById(B.W,id)||sq[0];if(pl){var sc=(v.staff4&&FLStaffModel.bestFor(v.staff4,'scout'))||{quality:55};var rep=FLTransfer.scoutReport(pl,sc.quality||55);v.scout4=[rep].concat(v.scout4||[]).slice(0,10);if(B.toast)B.toast('Αναφορά: '+rep.name+' ('+rep.range[0]+'–'+rep.range[1]+')');}}
  if(B.save)B.save();if(B.render)B.render();
  }catch(err){if(window.console)console.warn('v4 act',err);if(B.toast)B.toast('Σφάλμα 4.0: '+err.message);}});
 function settleWeek(v){
- var c=clubNow(),sq=squad();
- if(v.fin4.lastSettledWeek===v.week){if(B.toast)B.toast('Ο ισολογισμός αυτής της εβδομάδας έχει ήδη γίνει.');return null;}
+ var c=clubNow(),sq=squad();staffView(v);
+ var wkey=window.FLCalendar?FLCalendar.weekId(seasonNo(v),B.S.date):String(v.week);
+ if(v.calFinanceWeek===wkey){if(B.toast)B.toast('Ο ισολογισμός αυτής της εβδομάδας έχει ήδη γίνει.');return null;}
  var wages=window.FLFinance?FLFinance.weeklyWages(v.staff4,sq):0,sponsor=Number(v.fin4.weeklySponsor)||0;
  v.fin4.balance=Number(c.balance)||0;
- FLFinance.settleWeek(v.fin4,wages,sponsor,v.week);
+ FLFinance.settleWeek(v.fin4,wages,sponsor,wkey);v.calFinanceWeek=wkey;
  c.balance=v.fin4.balance;
  if(B.toast)B.toast('Ισολογισμός εβδομάδας: έσοδο χορηγίας +'+money(sponsor)+', μισθοδοσία -'+money(wages)+'.');
  return v.fin4;
