@@ -11,12 +11,12 @@ Approach: additive edits only; keep world/ architecture, S.c2, fl_ultimate_v1, 1
 | C | Unified training | DONE | Both Monday auto and button call FLTraining.runWeek; double-train guard |
 | D | Youth promotion | DONE | Real U19 to SENIOR with same ID; v.reg persisted; 3-intakes-per-season cap; GENERATED provenance |
 | E | Finance and sponsors | DONE | Ledger synced to club balance; idempotent sponsor; once-per-week settlement incl. Monday |
-| F | Manager career and board | PARTIAL | Board records season position/points and evaluates; full career history screen not built |
-| G | Event-driven inbox | PARTIAL | FLNews ids and dedupe; match/training/youth events routed; read toggle minimal |
+| F | Manager career and board | DONE (core) | Single confidence, once-per-season evaluation with league/youth/finance facts; full career screen still minimal |
+| G | Event-driven inbox | DONE | FLNews validation, ids, read/unread, filter, delete; match/training/promotion/transfer/sale messages routed |
 | H | Tactical realism | VERIFIED EXISTING + TESTS | tacMods already maps tempo, press, line, width, mentality, duties, marking, per-player instructions; A/B tests added, no rebalance |
 | I | Match Engine 2.0 | NOT IMPLEMENTED | Old minute engine remains authoritative; no phase engine/feature flag shipped |
 | J | 2D Match Centre | NOT IMPLEMENTED | No Canvas view, playback, highlights or 22-player rendering shipped |
-| K | Opposition AI | PARTIAL | Deterministic identities (balanced/press/counter/possession/low block) affect attack, defence, possession; no in-match adaptation |
+| K | Opposition AI | PARTIAL | Deterministic identities affect attack, defence, possession; no in-match adaptation |
 | L | Regression | PARTIAL | Node regression run; browser/Playwright/mobile NOT RUN |
 
 ## Detailed change plan delivered
@@ -42,3 +42,15 @@ Approach: additive edits only; keep world/ architecture, S.c2, fl_ultimate_v1, 1
 
 - No IDs, save key, S.c2 top-level keys removed. New fields are additive (lastTrainWeek, intakeSeason, intakeSeasonCount, youth4Source, youth4Offset, onAt/offAt inside transient match objects).
 - Original files can be restored from the pre-4.1 commit; the 71 baseline tests still pass after the changes.
+
+
+## Second pass (Developer Prompt PDF) delivered
+- Calendar week ids via FLCalendar; match no longer moves date/week; training, talks and finance share weekly guards.
+- Individual focus and intensity in the training UI and engine.
+- Single clubIntake service used by coach2 and v4 bridge (fee, 28-day cooldown, 3 per season, unique ids, ledger, provenance).
+- Board confidence single source; read-only progress button; once-per-season evaluation with real youth apps and balance; confidence carried over.
+- v.staff4 derived view from v.staff; hire/fire reflected immediately.
+- Ledger records transfers, sales, staff hire/severance, grants and facility upgrades; finance projection labelled estimate.
+- Pre-migration backup key fl_ultimate_v1_backup_pre_migration.
+- 91/91 Node tests PASS; browser/Playwright NOT RUN.
+- Still open: phase Match Engine 2.0, 2D Match Centre, full fixture date mapping and Continue next-event jumps, loan activation, full browser evidence.
