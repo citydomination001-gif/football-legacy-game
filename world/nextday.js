@@ -58,6 +58,7 @@ function coachDay(w){
   if(w===0){
     /* Δευτέρα: εβδομαδιαία προπόνηση με την ίδια μηχανή του κουμπιού «Ολοκλήρωση προπόνησης εβδομάδας» (v.week++, μήνυμα, redraw) */
     try{if(window.FL_COACH_V2&&window.FL_COACH_V2.act)window.FL_COACH_V2.act('trainweek',null);}catch(e){console.error(e);}
+    try{if(window.FL_COACH_V4&&window.FL_COACH_V4.settleWeek)window.FL_COACH_V4.settleWeek(window.FL_BRIDGE.S.c2);}catch(e){console.error(e);}
     return null;
   }
   try{
