@@ -128,13 +128,16 @@ function vPlayer(id){
  var x=X(p);
  var pos=p.pos, isGK=pos==='GK';
  var groups=[['Τεχνικά',AGR.TEC],['Νοητικά',AGR.MEN],['Φυσικά',AGR.PHY]];if(isGK)groups.push(['Τερματοφύλακας',AGR.GK]);
- var hh=FL_World.hash(p.id+'|stats');var apps=10+hh%20,goals=pos==='FC'?hh%14:pos==='AML'||pos==='AMR'||pos==='AM'?hh%6:0;
- var hh2=FL_World.hash(p.id+'|contract');var exp=2027+hh2%5;
+ if(window.FLPlayerModel){try{FLPlayerModel.ensure(p);}catch(e){}}
+ var pst=(window.FLPlayerModel?FLPlayerModel.ensureStats(p):(p.stats||{}));
+ var apps=Number(pst.apps)||0,goals=Number(pst.goals)||0,assists=Number(pst.assists)||0,minutes=Number(pst.minutes)||0;
+ var avgRating=(pst.ratingCount?Math.round((pst.ratingSum/pst.ratingCount)*100)/100:null);
+ var exp=p.contractUntil||null;
  return '<div class="panel"><button class="btn alt small" data-act="c2:back">‹ Πίσω στην ομάδα</button><div class="row between mt" style="flex-wrap:wrap"><div><h2 style="margin:0">'+esc(p.name)+' <span class="badge">'+p.pos+'</span></h2><div class="muted small">'+p.age+' ετών · '+esc(p.nat||'—')+' · Νούμερο '+p.number+' · Ομάδα: '+esc(B().club(p.clubId||B().S.clubId).name)+'</div></div><div class="statgrid"><div class="stat"><b>'+p.overall+'</b><span>Τωρινή ικανότητα</span></div><div class="stat"><b>'+p.potential+'</b><span>Δυναμικό</span></div></div></div>'+
  '<div class="row mt">'+bar(p.fitness,'#B1CF5F')+'<span class="small">Φυσική '+p.fitness+'%</span>'+bar(p.morale,'#FACC15')+'<span class="small">Ηθικό '+p.morale+'%</span></div>'+
  '<div class="chips"><span class="chip on">Επισκόπηση</span></div></div>'+
  '<div class="grid2"><div class="panel"><h3>Ιδιότητες</h3>'+groups.map(function(g){return '<div class="small muted mt">'+g[0]+'</div><div class="grid3">'+g[1].map(function(k){return '<div class="row" style="gap:6px"><span style="width:120px;font-size:11px">'+ANAME[k]+'</span>'+bar(x[k])+'<span class="small" style="width:28px;text-align:right">'+x[k]+'</span></div>';}).join('')+'</div>';}).join('')+'</div>'+
- '<div class="panel"><h3>Στοιχεία</h3><table><tbody><tr><td>Θέση</td><td>'+p.pos+'</td></tr><tr><td>Ηλικία</td><td>'+p.age+'</td></tr><tr><td>Εθνικότητα</td><td>'+esc(p.nat||'—')+'</td></tr><tr><td>Συμβόλαιο έως</td><td>'+exp+'</td></tr><tr><td>Μισθός</td><td>'+money(p.wage)+' / εβδ.</td></tr><tr><td>Αξία</td><td>'+money(p.value)+'</td></tr><tr><td>Προσωπικότητα</td><td>'+persLabel(x)+'</td></tr></tbody></table><h3 class="mt">Φετινή σεζόν</h3><div class="statgrid"><div class="stat"><b>'+apps+'</b><span>Συμμετοχές</span></div><div class="stat"><b>'+goals+'</b><span>Γκολ</span></div><div class="stat"><b>'+x.consistency+'</b><span>Σταθερότητα</span></div></div><div class="row mt"><button class="btn small" data-act="c2:setcap" data-id="'+esc(p.id)+'">Αρχηγός</button><button class="btn small alt" data-act="c2:setpk" data-id="'+esc(p.id)+'">Πέναλτι</button><button class="btn small alt" data-act="c2:setfk" data-id="'+esc(p.id)+'">Φάουλ</button><button class="btn small alt" data-act="c2:setcor" data-id="'+esc(p.id)+'">Κόρνερ</button></div></div></div>';
+ '<div class="panel"><h3>Στοιχεία</h3><table><tbody><tr><td>Θέση</td><td>'+p.pos+'</td></tr><tr><td>Ηλικία</td><td>'+p.age+'</td></tr><tr><td>Εθνικότητα</td><td>'+esc(p.nat||'—')+'</td></tr><tr><td>Συμβόλαιο έως</td><td>'+(exp||'Δεν έχει καταχωρηθεί')+'</td></tr><tr><td>Μισθός</td><td>'+money(p.wage)+' / εβδ.</td></tr><tr><td>Αξία</td><td>'+money(p.value)+'</td></tr><tr><td>Προσωπικότητα</td><td>'+persLabel(x)+'</td></tr></tbody></table><h3 class="mt">Φετινή σεζόν</h3><div class="statgrid"><div class="stat"><b>'+apps+'</b><span>Συμμετοχές</span></div><div class="stat"><b>'+goals+'</b><span>Γκολ</span></div><div class="stat"><b>'+assists+'</b><span>Ασίστ</span></div><div class="stat"><b>'+minutes+'</b><span>Λεπτά</span></div><div class="stat"><b>'+(avgRating==null?'—':avgRating.toFixed(2))+'</b><span>Μέση βαθμολογία</span></div><div class="stat"><b>'+x.consistency+'</b><span>Σταθερότητα</span></div></div><div class="row mt"><button class="btn small" data-act="c2:setcap" data-id="'+esc(p.id)+'">Αρχηγός</button><button class="btn small alt" data-act="c2:setpk" data-id="'+esc(p.id)+'">Πέναλτι</button><button class="btn small alt" data-act="c2:setfk" data-id="'+esc(p.id)+'">Φάουλ</button><button class="btn small alt" data-act="c2:setcor" data-id="'+esc(p.id)+'">Κόρνερ</button></div></div></div>';
 }
 function persLabel(x){var s=x.professionalism+x.determination+x.ambition;return s>=210?'Ηγέτης με επαγγελματισμό':s>=180?'Φιλόδοξος επαγγελματίας':s>=150?'Σταθερός':s>=120?'Μέτριος':'Ιδιόρρυθμος';}
 
@@ -742,10 +745,13 @@ function promoteYouth(v,pid){
 }
 function youthIntake(v){
  var c=clubNow(),u=FL_World.getSquad(B().W,B().S.clubId,'U19');
+ var seasonNo=(v.season&&v.season.season)||1;
+ if(v.intakeSeason!==seasonNo){v.intakeSeason=seasonNo;v.intakeSeasonCount=0;}
+ if((v.intakeSeasonCount||0)>=3){toast('Έφτασες το όριο τριών γενιών για τη σεζόν '+seasonNo+'.');return;}
  if(v.lastIntake&&v.week-v.lastIntake<4){toast('Νέα γενιά μπορεί να έρθει μετά την εβδομάδα '+(v.lastIntake+4)+'.');return;}
  var cost=150000;
  if(c.balance<cost){toast('Το ταμείο δεν καλύπτει το κόστος ('+money(cost)+').');return;}
- c.balance-=cost;v.lastIntake=v.week;
+ c.balance-=cost;v.lastIntake=v.week;v.intakeSeasonCount=(v.intakeSeasonCount||0)+1;
  var n=(v.intakeN||0)+1;v.intakeN=n;
  var rnd=FL_World.rng(FL_World.hash('intake|'+c.id+'|'+v.week+'|'+n));
  var POS=['GK','DC','DC','DL','DR','DM','MC','MC','AM','AML','AMR','FC','FC'];
@@ -758,6 +764,7 @@ function youthIntake(v){
    var overall=Math.round((attrs.pace+attrs.shooting+attrs.passing+attrs.dribbling+attrs.defending+attrs.physical+attrs.technique+attrs.mental)/8);
    var potential=Math.min(99,overall+Math.round(8+c.youthLevel*1.6+rnd()*14+(staffRating(v,'doff')-50)*0.08));
    var p={id:c.id+'|U19-Y'+n+i,name:nameGen('yg|'+c.id+'|'+v.week+'|'+n+'|'+i),first:'',last:'',pos:pos,age:15+Math.floor(rnd()*3),number:40+i,attrs:attrs,overall:overall,potential:potential,value:Math.round(overall*overall*600),wage:Math.round(overall*overall*6),clubId:c.id,group:'U19',country:c.country,nat:(B().W.countryBy[c.country]||{}).name,form:60+Math.floor(rnd()*30),fitness:92,morale:72};
+   if(window.FLProvenance){p=FLProvenance.attach(p,{tag:'GENERATED',model:'FL Youth Intake 4.1',note:'Generated academy intake; not a real player.'})||p;}
    u.push(p);v.youthIn.push(p);added.push(p);
  }
  toast('Νέα γενιά: '+added.length+' ταλέντα εντάχθηκαν στην U19.');
@@ -1141,44 +1148,24 @@ function yfocusAttrs(f){
 }
 function trainWeek(){
  var v=st(),sq=sqOf(),cid=B().S.clubId,c=clubNow();
- var f={verylow:0.3,low:0.6,normal:1,high:1.5,veryhigh:2}[v.ti]||1;
- var asst=staffRating(v,'assistant'),fitc=staffRating(v,'fitness'),phy=staffRating(v,'physio'),yc=staffRating(v,'youth'),gk=staffRating(v,'gkcoach');
- var fac=0.8+(asst||50)/250+(fitc||50)/400;
- var gained=0,injuries=0,recovered=0;
- sq.forEach(function(p){
-   if(v.injuries[p.id]){
-     var ig=injGet(v,p.id);
-     ig.w-=(1+(phy>=78?1:0));
-     if(ig.w<=0){delete v.injuries[p.id];recovered++;}
-     p.fitness=Math.max(55,Math.min(100,p.fitness+3));
-     return;
+ if(v.lastTrainWeek===v.week){toast('Η προπόνηση αυτής της εβδομάδας έχει ήδη καταχωρηθεί.');return;}
+ var gained=0,injuries=0,recovered=0,detail=[];
+ if(window.FLTraining&&FLTraining.runWeek){
+   var res=FLTraining.runWeek(v,sq,{facility:Math.max(1,Number(c.trainingLevel)||5)*10,risk:0.75});
+   gained+=res.gained;injuries+=res.injuries;recovered+=res.recovered||0;if(res.detail&&res.detail.length)detail=detail.concat(res.detail);
+   var u19=FL_World.getSquad(B().W,cid,'U19');
+   if(u19.length){
+     var yres=FLTraining.runWeek(v,u19,{facility:Math.max(1,Number(c.youthLevel)||5)*10,focus:(v.yfocus||'balanced'),intensity:'normal',risk:0.5,skipState:true});
+     gained+=yres.gained;injuries+=yres.injuries;recovered+=yres.recovered||0;
    }
-   var room=Math.max(0,p.potential-p.overall);
-   if(room>1&&p.overall<p.potential){
-     var ch=0.35*f*fac;
-     if(p.pos==='GK')ch*=(0.85+(gk||45)/300);
-     if(Math.random()<ch){p.overall=Math.min(p.potential,p.overall+Math.max(1,Math.round(room*0.05*f)));gained++;}
-   }
-   var daysOff=v.days.filter(function(d){return d===0;}).length;
-   p.fitness=Math.max(30,Math.min(100,p.fitness+(v.tf==='recovery'?8:-4)+daysOff*3+Math.round((fitc||40)/60)));
-   var pInj=0.04*f*fac*(v.preventive?0.5:1)*(0.6+injProneness(p)/130);
-   if(p.fitness<70)pInj*=1.6;
-   if(Math.random()<pInj){var wks=1+Math.floor(Math.random()*3);v.injuries[p.id]=newInjury(p,wks);p.fitness=Math.max(30,p.fitness-15);injuries++;}
- });
- var u19=FL_World.getSquad(B().W,cid,'U19');
- u19.forEach(function(p){
-   if(v.injuries[p.id])return;
-   var room=Math.max(0,p.potential-p.overall);if(room<=0)return;
-   var chY=0.28*f*(0.55+(yc||45)/220)*(0.65+c.youthLevel*0.055);
-   if(Math.random()<chY){
-     var ks=yfocusAttrs(v.yfocus||'balanced'),kk=ks[Math.floor(Math.random()*ks.length)];
-     p.attrs[kk]=cl(p.attrs[kk]+1+(Math.random()<0.35?1:0),1,99);
-     recalc(p);
-   }
- });
- if(window.FLTraining){try{v.familiarity=FLTraining.familiarity(v);}catch(e){}}
+ } else {
+   var f={verylow:0.3,low:0.6,normal:1,high:1.5,veryhigh:2}[v.ti]||1;
+   sq.forEach(function(p){var room=Math.max(0,p.potential-p.overall);if(room>1&&Math.random()<0.35*f){p.overall=Math.min(p.potential,p.overall+1);gained++;}});
+ }
  v.week++;
+ v.lastTrainWeek=v.week;
  v.lastTrain='Εβδομάδα '+v.week+': '+gained+' παίκτες βελτιώθηκαν, '+injuries+' νέοι τραυματισμοί'+(recovered?', '+recovered+' επέστρεψαν':'')+'.';
+ try{if(window.FLNews){v.inbox=FLNews.push(v.inbox||[],[{from:'Προπονητικό τιμ',subj:'Εβδομαδιαία προπόνηση',body:v.lastTrain+(detail.length?' · '+detail.slice(0,6).join(', '):'')}]);}}catch(e){}
  toast(v.lastTrain);
  redraw();
 }
