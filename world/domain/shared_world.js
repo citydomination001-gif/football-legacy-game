@@ -66,6 +66,28 @@ function transfer(S,t){
   emit(S,'transfer.completed',{transferId:rec.id,playerId:rec.playerId,fromClub:rec.fromClub,toClub:rec.toClub,fee:rec.fee,type:rec.type},'transfer-event:'+rec.id);
   return {duplicate:false,record:rec};
 }
+function match(S,m){
+  var w=ensure(S);
+  if(!isObj(m)||!m.matchId||!m.homeClub||!m.awayClub)throw new Error('FLShared.match requires matchId, homeClub and awayClub');
+  var k=keyOf('match',m.matchId);
+  if(w.processed[k])return {duplicate:true,record:w.processed[k]};
+  var rec={id:m.matchId,type:'match',matchId:m.matchId,competition:m.competition||null,round:m.round==null?null:m.round,date:m.date||S.date||'2026-08-01',homeClub:m.homeClub,awayClub:m.awayClub,venue:m.venue||null,status:'scheduled',score:null,source:m.source||'world',at:nowIso()};
+  w.matches.push(rec);w.processed[k]=rec;
+  return {duplicate:false,record:rec};
+}
+function matchFinish(S,matchId,r){
+  var w=ensure(S),rec=w.matches.find(function(x){return x&&x.matchId===matchId;});
+  if(!rec)throw new Error('FLShared.matchFinish: unknown match '+matchId);
+  if(rec.status==='finished')return {duplicate:true,record:rec};
+  r=r||{};
+  var hasScore=r.homeGoals!=null&&r.awayGoals!=null;
+  var hg=hasScore?Number(r.homeGoals):null,ag=hasScore?Number(r.awayGoals):null;
+  if(hasScore&&(!isFinite(hg)||!isFinite(ag)||hg<0||ag<0))throw new Error('FLShared.matchFinish score must be non-negative numbers');
+  rec.status='finished';rec.score=hasScore?{home:hg,away:ag}:null;rec.finishedAt=nowIso();
+  if(r.grade!=null)rec.grade=r.grade;if(r.correct!=null)rec.correct=Number(r.correct)||0;if(r.checks!=null)rec.checks=Number(r.checks)||0;
+  emit(S,'match.result.recorded',{matchId:matchId,competition:rec.competition,homeClub:rec.homeClub,awayClub:rec.awayClub,homeGoals:hg,awayGoals:ag},'match-result:'+matchId);
+  return {duplicate:false,record:rec};
+}
 function matchEvent(S,m){
   var w=ensure(S);
   if(!m.matchId||!m.type)throw new Error('FLShared.matchEvent requires matchId and type');
@@ -101,5 +123,5 @@ function migrateState(S,store){
     throw e;
   }
 }
-window.FLShared={VERSION:VERSION,clickGuard:clickGuard,BACKUP_KEY:BACKUP_KEY,ensure:ensure,emit:emit,processDay:processDay,ledger:ledger,contract:contract,transfer:transfer,matchEvent:matchEvent,history:history,verify:verify,migrateState:migrateState};
+window.FLShared={VERSION:VERSION,clickGuard:clickGuard,BACKUP_KEY:BACKUP_KEY,ensure:ensure,emit:emit,processDay:processDay,ledger:ledger,contract:contract,transfer:transfer,match:match,matchFinish:matchFinish,matchEvent:matchEvent,history:history,verify:verify,migrateState:migrateState};
 })();
