@@ -1,6 +1,6 @@
 # FOOTBALL LEGACY — SHARED WORLD INTEGRATION REPORT (Foundation Pass)
 Date: 2026-12-29
-Status: shared core implemented and wired; four roles NOT yet accepted as complete.
+Status: Pass 2 — Player and President now read/write real world records; Referee uses real league fixtures; Manager results registered in shared matches. Remaining gaps listed below are NOT complete.
 
 ## Contract acceptance
 The contract is adopted for Player, President, Agent/Scout and Referee. Manager UI, tactics, training, match engine, transfers, staff and career were not redesigned. Only the load hook and shared-core calls were added.
@@ -35,3 +35,21 @@ The contract is adopted for Player, President, Agent/Scout and Referee. Manager 
 
 ## Test status
 Node suites: see docs/SHARED_WORLD_TEST_REPORT.md. Browser tests NOT RUN.
+
+
+## Pass 2 — real-record bindings (2026-12-29)
+- FLShared.match(S,{matchId,competition,round,date,homeClub,awayClub,source}) registers one scheduled match per matchId (idempotent, stored in S.sw.matches).
+- FLShared.matchFinish(S,matchId,{homeGoals,awayGoals,grade,correct,checks}) marks that record finished once; a referee finish records grade/correct/checks with score=null (no invented score), a manager finish records the real h/a goals.
+- Player: S.pc.playerId binds to the FL_World U19 player (new careers pick the real U19 #3 record, name/pos/age/attrs copied from it). Training writes the attribute and recomputed overall back to the real player record; shooting updates the real player stats (goals/apps/minutes) through FLPlayerModel.ensureStats. Accepting an offer moves the real player from the old squad array to the new club SENIOR squad.
+- President: club.balance is the single treasury. ensurePres mirrors club.balance into the legacy S.pres.cash read model; every cash mutation (tickets, transfers, stadium, facilities, sponsor, Monday income via nextday) calls syncPres so the club balance is authoritative.
+- Referee: start-ref takes the next real league fixture from FL_BRIDGE.fixturesFor(league) and stores league/round/homeId/awayId on the match; it registers the shared match and finishes it with no score.
+- Manager: finishMatch in coach3.js now registers the real match (home, away, round, score, competition) in FLShared inside try/catch; no Manager state S.c2 is read or written by the hook.
+- world/index.html cache versions: app.js v15, coach3.js v9, domain/shared_world.js v2.
+
+## Still NOT done (honest gaps)
+- Player contracts in S.sw.contracts do not yet drive wages/renewals or squad legality; agent commissions still use S.agent cash, not a shared wallet.
+- Referee incidents are still the fixed three-incident set; fixture is now real but incidents are not derived from match events.
+- Fixtures/tables/transfer market are not yet one canonical dataset for all roles (Manager has its own season tables; other roles read generated fixtures).
+- Manager contracts, finances and training are not yet mirrored into the shared ledger/contracts (only match results are).
+- Browser/Playwright/mobile E2E, English switch, screenshots, real-browser save/load round trip, external data import: NOT RUN / NOT IMPLEMENTED.
+- Manager Match Engine 2.0 and 2D Canvas Match Centre: NOT IMPLEMENTED.
