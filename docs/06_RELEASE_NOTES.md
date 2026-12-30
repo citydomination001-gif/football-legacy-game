@@ -63,6 +63,17 @@ Release date: 2026-12-28
 - Added `world/ui/coach_v4_bridge.js`: live 4.0 Simulation Core panels and actions in every coach tab (home, training, tactics, staff, medical, finances, board, youth, transfers, scouting, inbox).
 - Wired `FLFinance`, `FLBoard`, `FLStaffModel`, `FLStaffLifecycle`, `FLAcademy`, `FLTransfer` and `FLTraining` to real UI buttons and state.
 
+## Shared World — Stage 3 (2026-12-30): FLMarket engine
+- New `world/domain/contracts_market.js` (FLMarket): player contracts with wage and 30 June expiry, weekly payroll ledger entries (one per contract per ISO week), unified transfer market (listings from the world squads, bid with fee, squad move and 3-season contract, idempotent retry, replay after reload) and league tables built only from finished shared matches with a real score.
+- Tests: `tests/contracts_market.test.js` (11 tests).
+
+## Shared World — Stage 4 (2026-12-30): market, payroll and table on screen
+- New `world/ui/market_ui.js` (FLMarketUI): president «Μεταγραφές» tab is the unified market (ask price, wage, «Προσφορά» button) with the club contract list; president «Οικονομικά» adds the contract wage bill and «Πληρωμή μισθοδοσίας εβδομάδας»; president «Πρωτάθλημα»/«Γραφείο» add the shared-registry table; coach «Μεταγραφές» adds the same market panel, «Βαθμολογία» the shared table, «Οικονομικά» the contract wage summary.
+- `FLMarket.ensureClubContracts` (seeds the club squad contracts) and `FLMarket.wageBill`.
+- `world/app.js`: render hooks FLMarketUI.sync / extend; president transfers delegation; «Μισθοί/εβδ.» reads FLMarket.wageBill.
+- `world/nextday.js`: contract expiry and weekly payroll on «Επόμενο» for the president; Monday ticket income is now also credited to the club treasury.
+- Tests: `tests/market_ui.test.js` (8 tests). Total Node tests: 123/123.
+
 ## Verification
 - Node syntax checks on all active world, core and domain scripts.
 - Tests: stage1, stage2, stage3, stage4, stage5, stage6, stages7_15.
