@@ -47,6 +47,27 @@ window.FLMarketUI = {version, sync, extend, presTransfers, marketPanel, tablePan
 - Total: 123/123 Node tests.
 - Browser / mobile / Playwright: NOT RUN. Screenshots: NOT TAKEN.
 
+## First browser check (desktop, 2026-12-30 ~17:25, live GitHub Pages build)
+Role: President, new game (Amber Crown, Super League 1, Greece).
+
+Passed:
+- New game → Πρόεδρος → Ευρώπη → Ελλάδα → Super League 1 → Amber Crown → in game, date Sun 2 Aug 2026, treasury €18.0M. First «Επόμενο» shows toast «Μισθοδοσία €301K (25 συμβόλαια)» and treasury drops to €17.7M.
+- «Μεταγραφές»: «Ενιαία αγορά μεταγραφών» panel (FLMarket badge), summary (€17.7M treasury, €301K wage bill, 25 active contracts), 30 listings with ask, wage and «Προσφορά» buttons, «Συμβόλαια ομάδας» below.
+- «Οικονομικά» (sub-tab of Διοίκηση in the FM rail): «Μισθοδοσία συμβολαίων» €301K / 25 contracts, button «Πληρωμή μισθοδοσίας εβδομάδας» → toast «Η μισθοδοσία αυτής της εβδομάδας έχει ήδη πληρωθεί.» (no double charge).
+- «Πρωτάθλημα»: «Πίνακας κοινού κόσμου» visible with the empty-state text (no scored shared matches yet).
+- No JavaScript errors, no undefined/NaN/[object Object] in visible text.
+
+Found and fixed in this pass (tests added):
+- The shared table panel was missing when «Πρωτάθλημα» was opened from the left rail: the FM_NAV group sets tab "table" for every role. FLMarketUI.extend now also appends the table panel for president + tab "table".
+- A bid above the treasury returned the raw English error and an unformatted number («Αγορά: Insufficient funds: club cannot pay fee 19636000»). FLMarketUI.friendlyError now answers «Το ταμείο δεν φτάνει: η προσφορά κοστίζει €19.6M.» (and Greek text for the other known refusals).
+
+Open findings (NOT fixed yet, for the next pass):
+- Διοίκηση → «Σύλλογος» (president club tab) still shows raw placeholder fields: club id «gre101» labelled «Κοινό ID σε όλους τους ρόλους», hex colours «#0891b2 / #0891b2», «76 Ικανότητα». Needs a real club profile screen.
+- No standalone «Οικονομικά» entry in the left rail for the president (only as a sub-tab of Διοίκηση) — pre-existing FM nav grouping.
+- Duplicate player names inside some squads and in the market list (name generator repeats names).
+- Breadcrumb reads «Διοίκηση · Διοίκηση» on the club tab.
+- Mobile viewport check NOT done yet.
+
 ## Still NOT done (honest gaps)
 - No browser or phone check yet: the new panels were only verified in the Node/vm harness (HTML strings + click handler), not on a real screen.
 - Coach role: FLMarket payroll is not auto-charged (the coach club wages are settled by FLCoach finance ledger); the coach panel shows the contract wage bill only.
