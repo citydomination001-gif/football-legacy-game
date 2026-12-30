@@ -95,7 +95,7 @@ function extend(role,tab,html){
   try{
     if(role==='president'){
       if(tab==='finances')return html+payrollPanel();
-      if(tab==='league'||tab==='desk')return html+tablePanel();
+      if(tab==='league'||tab==='desk'||tab==='table')return html+tablePanel();
     }else if(role==='coach'){
       if(tab==='transfers')return html+marketPanel()+contractsPanel();
       if(tab==='table')return html+tablePanel();
@@ -106,6 +106,16 @@ function extend(role,tab,html){
 }
 
 /* ---------- actions ---------- */
+function friendlyError(err){
+  var m=String(err&&err.message||err||'');
+  var mm=/Insufficient funds: club cannot pay fee (\d+)/.exec(m);
+  if(mm)return 'Το ταμείο δεν φτάνει: η προσφορά κοστίζει '+money(Number(mm[1]))+'.';
+  if(/Seller squad too small/.test(m))return 'Ο σύλλογος δεν πουλά: το ρόστερ του είναι πολύ μικρό.';
+  if(/already at /.test(m))return 'Ο παίκτης είναι ήδη σε αυτή την ομάδα.';
+  if(/Unknown player/.test(m))return 'Ο παίκτης δεν βρέθηκε.';
+  return 'Αγορά: '+m;
+}
+
 document.addEventListener('click',function(e){
   var el=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!el)return;
   var a=el.getAttribute('data-act');if(!a||a.indexOf('mkt:')!==0)return;
@@ -123,8 +133,8 @@ document.addEventListener('click',function(e){
       else if(B.toast)B.toast('Η μισθοδοσία αυτής της εβδομάδας έχει ήδη πληρωθεί.');
     }
     if(B.save)B.save();if(B.render)B.render();
-  }catch(err){if(B.toast)B.toast('Αγορά: '+err.message);}
+  }catch(err){if(B.toast)B.toast(friendlyError(err));}
 });
 
-window.FLMarketUI={version:1,sync:sync,extend:extend,presTransfers:presTransfers,marketPanel:marketPanel,tablePanel:tablePanel,payrollPanel:payrollPanel,wageBill:wageBill};
+window.FLMarketUI={version:1,sync:sync,extend:extend,presTransfers:presTransfers,marketPanel:marketPanel,tablePanel:tablePanel,payrollPanel:payrollPanel,wageBill:wageBill,friendlyError:friendlyError};
 })();
