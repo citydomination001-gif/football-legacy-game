@@ -88,6 +88,24 @@ function expiring(S,date,days){
   return activeContracts(S,{type:'player'}).filter(function(c){return c.until&&c.until<=lim;});
 }
 
+/* ---------- squad contract bootstrap and wage bill ---------- */
+function ensureClubContracts(S,clubId){
+  var w=W();if(!w||!S)return 0;
+  clubId=clubId||S.clubId;if(!clubId)return 0;
+  if(!w.clubBy||!w.clubBy[clubId])return 0;
+  var sq=g.FL_World.getSquad(w,clubId,'SENIOR'),n=0,i,p;
+  for(i=0;i<sq.length;i++){
+    p=sq[i];if(contractOf(S,p.id))continue;
+    sign(S,{playerId:p.id,clubId:clubId,wage:wageFor(p),from:S.date||'2026-08-01',kind:'signed',key:'seed:'+clubId+':'+p.id});
+    n++;
+  }
+  return n;
+}
+function wageBill(S,clubId){
+  var cid=clubId||(S&&S.clubId);if(!cid)return 0;
+  return activeContracts(S,{type:'player',clubId:cid}).reduce(function(a,c){return a+num(c.wage,0);},0);
+}
+
 /* ---------- weekly payroll ---------- */
 function payroll(S,opt){
   opt=opt||{};var sh=SH(),w=sh.ensure(S),date=opt.date||S.date||'2026-08-01',week=isoWeek(date);
@@ -190,7 +208,7 @@ function positionOf(S,clubId){
 
 var api={isoWeek:isoWeek,addDays:addDays,seasonEnd:seasonEnd,seasonYears:seasonYears,wageFor:wageFor,askFor:askFor,
   findAnyPlayer:findAnyPlayer,activeContracts:activeContracts,contractOf:contractOf,sign:sign,expire:expire,expiring:expiring,
-  payroll:payroll,listings:listings,bid:bid,replayTransfers:replayTransfers,table:table,tableForClub:tableForClub,positionOf:positionOf};
+  payroll:payroll,ensureClubContracts:ensureClubContracts,wageBill:wageBill,listings:listings,bid:bid,replayTransfers:replayTransfers,table:table,tableForClub:tableForClub,positionOf:positionOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 g.FLMarket=api;
 })(typeof window!=='undefined'?window:globalThis);
