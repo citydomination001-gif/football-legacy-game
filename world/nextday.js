@@ -74,7 +74,7 @@ function presDay(w){
   var c=B.club(S.clubId);
   var inc=Math.round((p.ticket||25)*c.capacity*0.12);
   if(window.FLShared){var lg=window.FLShared.ledger(S,{type:'ticket_income',amount:inc,from:'supporters:'+S.clubId,to:'club:'+S.clubId,ref:'matchday',description:'Monday ticket income',key:'ticket:'+S.clubId+':'+S.date});if(lg.duplicate)return null;window.FLShared.emit(S,'ticket.income.settled',{clubId:S.clubId,amount:inc},'ticket-event:'+S.clubId+':'+S.date);}
-  p.cash=(p.cash||0)+inc;
+  c.balance=(Number(c.balance)||0)+inc;p.cash=c.balance;
   p.confidence=Math.max(0,Math.min(100,(p.confidence||0)+1));
   return 'Δευτέρα · έσοδα εισιτηρίων '+B.money(inc)+' · εμπιστοσύνη '+p.confidence+'%';
 }
@@ -85,6 +85,7 @@ function advance(){
   var w=wdIndex(S.date),msg=null;
   if(S.role==='coach')msg=coachDay(w);
   else if(S.role==='president')msg=presDay(w);
+  try{if(window.FLMarket){FLMarket.expire(S,S.date);if(S.role==='president'){var pr=FLMarket.payroll(S,{date:S.date,clubId:S.clubId});if(pr&&pr.paid&&pr.paid.length){msg=(msg?msg+' · ':'')+'Μισθοδοσία '+B.money(pr.total)+' ('+pr.paid.length+' συμβόλαια)';}}}}catch(e){if(window.console)console.error(e);}
   B.save();
   B.render();
   patch();
