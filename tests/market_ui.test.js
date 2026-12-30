@@ -90,4 +90,17 @@ test('contract expiry runs when the day advances',()=>{
   assert.ok(B.S.sw.events.some(e=>e.type==='contract.expired'));
 });
 
+test('president league tab opened from the left rail (tab table) also shows the shared table',()=>{
+  B.S.role='president';B.S.tab='table';B.render();const h=appEl.innerHTML;
+  assert.ok(h.indexOf('Πίνακας κοινού κόσμου')>=0,'shared table missing on rail tab table');
+});
+
+test('bid errors are translated to Greek with a formatted amount',()=>{
+  const m=UI.friendlyError(new Error('Insufficient funds: club cannot pay fee 19636000'));
+  assert.ok(m.indexOf('Το ταμείο δεν φτάνει')>=0,m);
+  assert.ok(m.indexOf('19636000')<0,'raw number leaked: '+m);
+  assert.ok(m.indexOf('€')>=0,'amount not formatted: '+m);
+  assert.ok(UI.friendlyError(new Error('Seller squad too small to sell')).indexOf('δεν πουλά')>=0);
+});
+
 console.log('\nStage 4 market UI: '+pass+' passed, '+fail+' failed');process.exit(fail?1:0);
