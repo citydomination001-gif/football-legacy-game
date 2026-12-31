@@ -81,3 +81,11 @@ Release date: 2026-12-28
 ## Data policy
 - Player and staff identities/ratings are original GENERATED models, not real-world scouting data.
 - No private API keys, no live private databases, no forbidden sources.
+
+## Shared World — Stage 4.1 (2026-12-31): browser/mobile audit and polish
+- Live desktop check of Stage 4 as president passed (unified market 30 bids, payroll toast twice-guard, shared table empty state, finances panel).
+- Mobile audit at 390×844 and 844×390 found header overlap/horizontal overflow and clipped tables; fixed in world/fm.css v4.2 (compact header, hidden secondary tools, scrollable tables, sticky rail in short heights, larger portrait hint).
+- President «Σύλλογος» now renders a real club profile (crest, country flag, league/tier, stadium, capacity, academy/facilities levels, named colour swatches) — raw gre101, hex codes and «Κοινό ID σε όλους τους ρόλους» removed.
+- Breadcrumb role-aware: president club tab → «Διοίκηση · Σύλλογος»; duplicate label collapse.
+- world.js getSquad guarantees unique player names inside every squad (SENIOR/U19) deterministically; no rand-stream change for attributes.
+- Tests: tests/stage5_polish.test.js (3). Total Node tests 128/128.
