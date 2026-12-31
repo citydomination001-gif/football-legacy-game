@@ -70,14 +70,14 @@ function getSquad(world,clubId,group){
   const pool=(global.NAME_POOLS&&global.NAME_POOLS[country.pool])||(global.NAME_POOLS&&global.NAME_POOLS.en)||{f:['Alex','Sam','Leo','Max','Tom','Jay','Ben','Noah'],l:['Smith','Jones','Taylor','Brown','Walker','Miller','Carter','Reed']};
   const rand=rng(hash('squad|'+key));
   const count=group==='SENIOR'?25:18;
-  const out=[];
+  const out=[];const usedNames=new Set();
   for(let i=0;i<count;i++){
     const pos=POSITIONS[Math.floor(rand()*POSITIONS.length)];
     const age=group==='U17'?15+Math.floor(rand()*3):group==='U19'?17+Math.floor(rand()*3):group==='U21'?19+Math.floor(rand()*3):18+Math.floor(rand()*17);
     const base=Math.max(35,Math.min(92,club.reputation+(rand()*16-8)-(group==='U17'?14:group==='U19'?8:group==='U21'?3:0)));
     const attr={};for(const k of ['pace','shooting','passing','dribbling','defending','physical','technique','mental'])attr[k]=Math.max(25,Math.min(99,Math.round(base+(rand()*22-11)+(k==='physical'?age*0.15:0))));
     if(pos==='GK'){attr.defending=Math.max(attr.defending,Math.round(base+rand()*8));attr.shooting=Math.round(attr.shooting*0.5);}
-    const fArr=Array.isArray(pool.f)?pool.f:String(pool.f).split(',');const lArr=Array.isArray(pool.l)?pool.l:String(pool.l).split(',');const first=fArr[Math.floor(rand()*fArr.length)].trim(),last=lArr[Math.floor(rand()*lArr.length)].trim();
+    const fArr=Array.isArray(pool.f)?pool.f:String(pool.f).split(',');const lArr=Array.isArray(pool.l)?pool.l:String(pool.l).split(',');let _fi=Math.floor(rand()*fArr.length),_li=Math.floor(rand()*lArr.length);let first=fArr[_fi].trim(),last=lArr[_li].trim();let _try=0;while(usedNames.has(first+' '+last)&&_try<fArr.length*lArr.length){_try++;_fi=(_fi+1)%fArr.length;if(_fi===0)_li=(_li+1)%lArr.length;first=fArr[_fi].trim();last=lArr[_li].trim();}if(usedNames.has(first+' '+last)){let _n=2;while(usedNames.has(first+' '+last+' '+_n))_n++;last=last+' '+_n;}usedNames.add(first+' '+last);
     const overall=Math.round(Object.values(attr).reduce((a,b)=>a+b,0)/8);
     out.push({id:key+'-'+pad(i+1,2),name:first+' '+last,first,last,pos,age,number:i+1,attrs:attr,overall,potential:Math.min(99,overall+Math.floor(rand()*(age<21?18:8))),value:Math.round((overall*overall*1200)*(1+(age<24?0.8:0))+(rand()*500000)),wage:Math.round(overall*overall*(age<21?18:35)),clubId,group,country:club.country,nat:country.name,form:60+Math.floor(rand()*40),fitness:75+Math.floor(rand()*25),morale:55+Math.floor(rand()*45)});
   }
