@@ -86,3 +86,23 @@
  .fm-continue{height:38px!important;min-width:112px}
 }
 @media(max-width:760px){.rail.fm-rail{width:60px}.rail .fm-railitem{width:46px!important}}
+
+/* v4.2 mobile fit (2026-12-31): no horizontal overflow, compact header and scrollable tables */
+@media(max-width:760px){
+ .fm-top{gap:5px;padding-right:5px;min-height:52px;overflow:hidden}
+ .fm-back{width:38px;height:52px}
+ .fm-back svg{width:24px;height:24px}
+ .fm-crest{width:30px;height:30px}
+ .fm-head{flex:1 1 auto;min-width:0;overflow:hidden}
+ .fm-head h1{font-size:15px;max-width:100%}
+ .fm-sub{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .fm-tool{display:none!important}
+ .fm-top .date.fm-date{min-width:0;padding:2px 4px;font-size:9px;letter-spacing:.2px;line-height:1.2}
+ .fm-continue{min-width:0!important;height:36px!important;padding:0 9px!important;font-size:11px!important;letter-spacing:.3px!important}
+ .main table{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .main .panel{max-width:100%;overflow-x:auto}
+ .fm-tabs{gap:3px}
+ .fm-tab{padding:8px 18px 8px 12px;font-size:11px}
+}
+@media(max-width:700px){body:not(.portraitok) .appwrap:before{font-size:13px;font-weight:700}}
+@media(max-height:540px){.rail.fm-rail{position:sticky;top:0;height:100vh;align-self:flex-start}}
