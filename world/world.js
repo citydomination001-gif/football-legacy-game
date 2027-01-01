@@ -41,7 +41,7 @@ function buildWorld(data,pools){
           const cr=rng(hash('club|'+cid));
           const rep=Math.max(28,Math.min(94,Math.round((t===0?70+countryBoost:t===1?56+countryBoost:44+countryBoost)+(cr()*12-4))));
           const cap=t===0?Math.round(16000+cr()*54000):t===1?Math.round(4500+cr()*14000):Math.round(900+cr()*5500);
-          const club={id:cid,name:nm,short:nm.split(' ').map(x=>x[0]).join('').slice(0,3),country:cc,continent:ct.id,league:lid,tier:t+1,reputation:rep,capacity:cap,stadium:nm+' Arena',colors:[COLORS[Math.floor(cr()*COLORS.length)],COLORS[Math.floor(cr()*COLORS.length)]],crestSeed:Math.floor(cr()*1000000),youthLevel:Math.max(1,Math.min(10,Math.round(3+rep/14+(cr()*3-1)))),trainingLevel:Math.max(1,Math.min(10,Math.round(2+rep/13))),balance:Math.round((t===0?8:t===1?2:0.4)*(1+cr()*4)*1000000)};
+          const club={id:cid,name:nm,short:nm.split(' ').map(x=>x[0]).join('').slice(0,3),country:cc,continent:ct.id,league:lid,tier:t+1,reputation:rep,capacity:cap,stadium:nm+' Arena',colors:(function(){var _a=COLORS[Math.floor(cr()*COLORS.length)],_b=COLORS[Math.floor(cr()*COLORS.length)];if(_b===_a)_b=COLORS[(COLORS.indexOf(_a)+1)%COLORS.length];return [_a,_b];})(),crestSeed:Math.floor(cr()*1000000),youthLevel:Math.max(1,Math.min(10,Math.round(3+rep/14+(cr()*3-1)))),trainingLevel:Math.max(1,Math.min(10,Math.round(2+rep/13))),balance:Math.round((t===0?8:t===1?2:0.4)*(1+cr()*4)*1000000)};
           world.clubs.push(club);world.clubBy[cid]=club;lg.clubs.push(cid);
         }
       }
