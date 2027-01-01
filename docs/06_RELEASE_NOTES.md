@@ -89,3 +89,17 @@ Release date: 2026-12-28
 - Breadcrumb role-aware: president club tab → «Διοίκηση · Σύλλογος»; duplicate label collapse.
 - world.js getSquad guarantees unique player names inside every squad (SENIOR/U19) deterministically; no rand-stream change for attributes.
 - Tests: tests/stage5_polish.test.js (3). Total Node tests 128/128.
+
+
+## Stage 5 — Match Engine 2.0 core (2027-01-01): FLMatch2
+- New `world/domain/match_engine2.js` (FLMatch2 v2): pure, deterministic minute-by-minute engine for the shared world. Seed → PRNG; picks the best XI with one goalkeeper; attack/defence strength from overall, shooting, technique, defending, physical and position group; home advantage 3.5%.
+- 90 minutes with possession, fouls and cards, chances, shot xG (0.03–0.50), outcomes goal/save/block/off, assists, corners, rare penalties, momentum in six 15-minute blocks, and shot coordinates on a 105×68 pitch for the future 2D Match Centre.
+- Returns the complete match record: score, result, home/away stats (goals, xG, shots, on target, corners, fouls, cards, possession %), minute-sorted events, shots array, momentum array and per-player stats.
+- Loaded from `world/index.html` (domain/match_engine2.js?v=1; world.js cache v=3).
+- Tests: `tests/match_engine2.test.js` (8 tests). Total Node tests: 136/136.
+
+## Stage 4.2 — live re-check of 4.1 and club colours (2027-01-01)
+- Live desktop re-check as president (Amber Crown): breadcrumb, club profile, unified market, contract payroll panel and the «Συνέχεια» payroll toast all pass; no JS errors, no NaN/undefined.
+- Found: club "Ταυτότητα συλλόγου" showed the same colour twice (Κυανό / #0891b2) and the market list still had a few same full names across different clubs (30 rows, 27 unique).
+- Fixed: `world.js` now gives every club two distinct colours (same random stream, no other club data moved).
+- Still open: global unique player names across clubs; 2D Match Centre UI on top of FLMatch2.
