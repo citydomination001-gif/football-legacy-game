@@ -103,3 +103,9 @@ Release date: 2026-12-28
 - Found: club "Ταυτότητα συλλόγου" showed the same colour twice (Κυανό / #0891b2) and the market list still had a few same full names across different clubs (30 rows, 27 unique).
 - Fixed: `world.js` now gives every club two distinct colours (same random stream, no other club data moved).
 - Still open: global unique player names across clubs; 2D Match Centre UI on top of FLMatch2.
+
+## Stage 5.2 — 2D Match Centre UI πάνω από το FLMatch2 (2027-01-02)
+- Νέο `world/ui/match_centre_ui.js` (`FLMatchCentreUI` v1): χάρτης σουτ σε γήπεδο 105×68 (SVG, μέγεθος = xG, χρώμα ανά έκβαση, καθρεφτισμένη η φιλοξενούμενη), 9 στατιστικά σύγκρισης, 6 μπλοκ momentum (15′), πλήρες timeline, σκορ και seed.
+- Ζωντανό σε αναφορά αγώνα προπονητή και σε ολοκληρωμένο αγώνα διαιτητή μέσω `FLMatchCentreUI.extend` στο `app.js` render (app.js?v=18, fm.css?v=3, match_centre_ui.js?v=1).
+- `tests/match_centre_ui.test.js` (8 tests). Σύνολο: **17 suites, 144/144 tests**.
+- Ανοιχτό: F2 (μοναδικά ονόματα παικτών σε όλο τον κόσμο), ενοποίηση παλιάς μηχανής με FLMatch2.
