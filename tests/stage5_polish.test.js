@@ -36,7 +36,7 @@ test('mobile fit CSS rules are served (header compact, table scroll, sticky shor
   assert.ok(/\.fm-tool\{display:none!important\}/.test(css.replace(/ /g,'')));
   assert.ok(css.indexOf('.main table{display:block')>=0);
   assert.ok(css.indexOf('position:sticky')>=0);
-  const html=read('index.html');assert.ok(html.indexOf('fm.css?v=2')>=0);assert.ok(html.indexOf('app.js?v=17')>=0);assert.ok(html.indexOf('world.js?v=2')>=0);
+  const html=read('index.html');assert.ok(html.indexOf('fm.css?v=3')>=0);assert.ok(html.indexOf('app.js?v=18')>=0);assert.ok(html.indexOf('world.js?v=3')>=0);
 });
 
 console.log('FOOTBALL LEGACY polish: '+pass+' passed, '+fail+' failed');if(fail)process.exit(1);
