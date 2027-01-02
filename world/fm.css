@@ -106,3 +106,32 @@
 }
 @media(max-width:700px){body:not(.portraitok) .appwrap:before{font-size:13px;font-weight:700}}
 @media(max-height:540px){.rail.fm-rail{position:sticky;top:0;height:100vh;align-self:flex-start}}
+
+/* ===== 2D Match Centre (FLMatch2) ===== */
+.mcentre{margin-top:14px;background:#012806;border:1px solid #1B512D;border-radius:14px;padding:14px;color:#F6F7EB}
+.mcentre .mc-head{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700;color:#F6F7EB}
+.mcentre .mc-score{font-size:30px;line-height:1;letter-spacing:1px;color:#B1CF5F;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcentre .mc-team{flex:1;text-align:center;font-size:15px}
+.mcentre .mc-sub{text-align:center;margin:6px 0 10px}
+.mc-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.mc-pitch{display:block;width:100%;height:auto;border-radius:10px}
+.mc-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;color:#F6F7EB}
+.mc-lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.mc-stats{width:100%;border-collapse:collapse;font-size:12px;color:#F6F7EB}
+.mc-stats th{color:#cbd5e1;font-weight:600}
+.mc-stats td,.mc-stats th{padding:3px 4px;text-align:center;border-bottom:1px solid rgba(246,247,235,.08)}
+.mc-better{color:#B1CF5F;font-weight:700}
+.mc-mom h3,.mc-tl h3{margin:12px 0 6px;font-size:13px;color:#F6F7EB}
+.mc-mom-row{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:11px;color:#F6F7EB}
+.mc-mom-lbl{width:52px;white-space:nowrap}
+.mc-mom-bar{position:relative;flex:1;height:10px;background:rgba(246,247,235,.08);border-radius:5px;overflow:hidden}
+.mc-mom-zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(246,247,235,.4)}
+.mc-mom-h{background:#B1CF5F;display:block;position:absolute;left:50%;top:0;bottom:0;border-radius:0 5px 5px 0}
+.mc-mom-a{background:#94A3B8;display:block;position:absolute;right:50%;top:0;bottom:0;border-radius:5px 0 0 5px}
+.mc-mom-val{width:34px;text-align:right}
+.mc-tl-list{max-height:260px;overflow:auto;border-top:1px solid rgba(246,247,235,.1)}
+.mc-ev{display:flex;gap:8px;padding:5px 2px;font-size:12px;color:#F6F7EB;border-bottom:1px solid rgba(246,247,235,.06)}
+.mc-ev b{min-width:34px;color:#B1CF5F}
+.mc-ev-goal{background:rgba(177,207,95,.12)}
+.mc-ev-info{color:#cbd5e1;font-style:italic}
+@media(max-width:820px){.mc-grid{grid-template-columns:1fr}}
